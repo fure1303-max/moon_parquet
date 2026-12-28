@@ -1687,6 +1687,25 @@ pub fn encode_file_metadata(meta : FileMetaData) -> Bytes {
     }
     None => ()
   }
+  // Field 7: column_orders (list<ColumnOrder> with TYPE_ORDER per leaf column).
+  // Enables spec-compliant min_value/max_value statistics in PyArrow/Spark/DuckDB
+  // for BYTE_ARRAY, STRING, and FIXED_LEN_BYTE_ARRAY columns (PARQUET-686).
+  let mut leaf_count = 0
+  for elem in meta.schema {
+    if elem.physical_type is Some(_) {
+      leaf_count += 1
+    }
+  }
+  if leaf_count > 0 {
+    w.write_field_header(@thrift.CompactType::List, 7)
+    w.write_list_header(@thrift.CompactType::Struct, leaf_count)
+    for _ in 0..<leaf_count {
+      w.push_struct()
+      write_empty_struct_field(w, 1)
+      w.write_struct_stop()
+      pop_writer_struct(w)
+    }
+  }
   w.write_struct_stop()
   w.to_bytes()
 }

@@ -1,0 +1,127 @@
+// Generated file, DON'T EDIT IT
+package "fure1303/moon_parquet/encoding"
+
+import {
+  "moonbitlang/core/debug",
+}
+
+// Values
+pub fn bit_width_for_max(Int32) -> Int32
+
+pub fn decode_bit_packed_v1(Bytes, Int32, Int32, offset? : Int32, len? : Int32) -> Array[Int32] raise EncodingError
+
+pub fn decode_byte_stream_split_double(Bytes, Int32, offset? : Int32, len? : Int32) -> Array[Double] raise EncodingError
+
+pub fn decode_byte_stream_split_fixed(Bytes, Int32, Int32, offset? : Int32, len? : Int32) -> Array[Bytes] raise EncodingError
+
+pub fn decode_byte_stream_split_float(Bytes, Int32, offset? : Int32, len? : Int32) -> Array[Float] raise EncodingError
+
+pub fn decode_byte_stream_split_int32(Bytes, Int32, offset? : Int32, len? : Int32) -> Array[Int32] raise EncodingError
+
+pub fn decode_byte_stream_split_int64(Bytes, Int32, offset? : Int32, len? : Int32) -> Array[Int64] raise EncodingError
+
+pub fn decode_delta_binary_packed_int32(Bytes, count? : Int32, offset? : Int32, len? : Int32) -> Array[Int32] raise EncodingError
+
+pub fn decode_delta_binary_packed_int32_with_consumed(Bytes, offset? : Int32, len? : Int32) -> (Array[Int32], Int32) raise EncodingError
+
+pub fn decode_delta_binary_packed_int64(Bytes, count? : Int32, offset? : Int32, len? : Int32) -> Array[Int64] raise EncodingError
+
+pub fn decode_delta_binary_packed_int64_with_consumed(Bytes, offset? : Int32, len? : Int32) -> (Array[Int64], Int32) raise EncodingError
+
+pub fn decode_delta_byte_array(Bytes, count? : Int32, offset? : Int32, len? : Int32) -> Array[Bytes] raise EncodingError
+
+pub fn decode_delta_length_byte_array(Bytes, count? : Int32, offset? : Int32, len? : Int32) -> Array[Bytes] raise EncodingError
+
+pub fn decode_delta_length_byte_array_with_consumed(Bytes, offset? : Int32, len? : Int32) -> (Array[Bytes], Int32) raise EncodingError
+
+pub fn decode_plain_bool(Bytes, Int32, offset? : Int32, len? : Int32) -> Array[Bool] raise EncodingError
+
+pub fn decode_plain_byte_array(Bytes, Int32, offset? : Int32, len? : Int32) -> Array[Bytes] raise EncodingError
+
+pub fn decode_plain_double(Bytes, Int32, offset? : Int32, len? : Int32) -> Array[Double] raise EncodingError
+
+pub fn decode_plain_fixed_len_byte_array(Bytes, Int32, Int32, offset? : Int32, len? : Int32) -> Array[Bytes] raise EncodingError
+
+pub fn decode_plain_float(Bytes, Int32, offset? : Int32, len? : Int32) -> Array[Float] raise EncodingError
+
+pub fn decode_plain_int32(Bytes, Int32, offset? : Int32, len? : Int32) -> Array[Int32] raise EncodingError
+
+pub fn decode_plain_int64(Bytes, Int32, offset? : Int32, len? : Int32) -> Array[Int64] raise EncodingError
+
+pub fn decode_plain_int96(Bytes, Int32, offset? : Int32, len? : Int32) -> Array[Bytes] raise EncodingError
+
+pub fn decode_rle_dict_indices(Bytes, Int32, offset? : Int32, len? : Int32) -> Array[Int32] raise EncodingError
+
+pub fn decode_rle_hybrid(Bytes, Int32, Int32, offset? : Int32, len? : Int32) -> Array[Int32] raise EncodingError
+
+pub fn decode_rle_hybrid_with_len(Bytes, Int32, Int32, offset? : Int32, len? : Int32) -> (Array[Int32], Int32) raise EncodingError
+
+pub fn encode_byte_stream_split_double(Array[Double]) -> Bytes
+
+pub fn encode_byte_stream_split_fixed(Array[Bytes], Int32) -> Bytes raise EncodingError
+
+pub fn encode_byte_stream_split_float(Array[Float]) -> Bytes
+
+pub fn encode_byte_stream_split_int32(Array[Int32]) -> Bytes
+
+pub fn encode_byte_stream_split_int64(Array[Int64]) -> Bytes
+
+pub fn encode_delta_binary_packed_int32(Array[Int32]) -> Bytes
+
+pub fn encode_delta_binary_packed_int64(Array[Int64]) -> Bytes
+
+pub fn encode_delta_byte_array(Array[Bytes]) -> Bytes
+
+pub fn encode_delta_length_byte_array(Array[Bytes]) -> Bytes
+
+pub fn encode_plain_bool(Array[Bool]) -> Bytes
+
+pub fn encode_plain_byte_array(Array[Bytes]) -> Bytes
+
+pub fn encode_plain_double(Array[Double]) -> Bytes
+
+pub fn encode_plain_fixed_len_byte_array(Array[Bytes], Int32) -> Bytes raise EncodingError
+
+pub fn encode_plain_float(Array[Float]) -> Bytes
+
+pub fn encode_plain_int32(Array[Int32]) -> Bytes
+
+pub fn encode_plain_int64(Array[Int64]) -> Bytes
+
+pub fn encode_plain_int96(Array[Bytes]) -> Bytes raise EncodingError
+
+pub fn encode_rle_dict_indices(Array[Int32]) -> Bytes
+
+pub fn encode_rle_hybrid(Array[Int32], Int32) -> Bytes
+
+pub fn encode_rle_hybrid_with_len(Array[Int32], Int32) -> Bytes
+
+// Errors
+#derive(Eq, @debug.Debug)
+pub suberror EncodingError {
+  UnexpectedEof
+  InvalidData(String)
+  InvalidBitWidth(Int32)
+  LengthMismatch(expected~ : Int32, actual~ : Int32)
+  UnsupportedEncoding(Int32)
+}
+
+// Types and methods
+#derive(Eq, @debug.Debug)
+pub(all) enum Encoding {
+  Plain
+  PlainDictionary
+  Rle
+  BitPacked
+  DeltaBinaryPacked
+  DeltaLengthByteArray
+  DeltaByteArray
+  RleDictionary
+  ByteStreamSplit
+}
+pub fn Encoding::from_thrift_id(Int32) -> Self raise EncodingError
+pub fn Encoding::to_thrift_id(Self) -> Int32
+
+// Type aliases
+
+// Traits

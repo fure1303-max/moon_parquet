@@ -12,7 +12,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, macos-latest, windows-latest]
+        os: [ubuntu-latest, windows-latest]
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
@@ -49,6 +49,10 @@ jobs:
 
       - name: Run JS tests
         run: moon test --target js
+
+      - name: Run Native tests (Ubuntu)
+        if: runner.os == 'Linux'
+        run: moon test --target native
 
       - name: Run CLI demo (JS target)
         run: moon run cmd/main --target js

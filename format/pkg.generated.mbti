@@ -1,0 +1,295 @@
+// Generated file, DON'T EDIT IT
+package "fure1303/moon_parquet/format"
+
+import {
+  "fure1303/moon_parquet/compression",
+  "fure1303/moon_parquet/encoding",
+  "moonbitlang/core/debug",
+}
+
+// Values
+pub const PARQUET_MAGIC : Bytes = b"PAR1"
+
+pub fn build_schema_descriptor(Array[SchemaElement]) -> SchemaDescriptor raise FormatError
+
+pub fn decode_file_metadata(Bytes, offset? : Int32) -> FileMetaData raise FormatError
+
+pub fn decode_page_header(Bytes, offset? : Int32) -> (PageHeader, Int32) raise FormatError
+
+pub fn encode_file_metadata(FileMetaData) -> Bytes
+
+pub fn encode_footer_and_magic(FileMetaData) -> Bytes
+
+pub fn encode_page_header(PageHeader) -> Bytes
+
+pub fn read_file_metadata(Bytes) -> FileMetaData raise FormatError
+
+// Errors
+#derive(Eq, @debug.Debug)
+pub suberror FormatError {
+  Thrift(String)
+  Compression(String)
+  Encoding(String)
+  InvalidMagic
+  TruncatedFooter
+  InvalidFooterLength(Int32)
+  MissingRequiredField(String)
+  InvalidEnum(String, Int32)
+  InvalidSchema(String)
+}
+
+// Types and methods
+#derive(Eq, @debug.Debug)
+pub(all) struct ColumnChunk {
+  file_path : String?
+  file_offset : Int64
+  meta_data : ColumnMetaData?
+  offset_index_offset : Int64?
+  offset_index_length : Int32?
+  column_index_offset : Int64?
+  column_index_length : Int32?
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct ColumnDescriptor {
+  column_index : Int32
+  name : String
+  path : Array[String]
+  dotted_name : String
+  physical_type : PhysicalType
+  type_length : Int32?
+  repetition_type : FieldRepetitionType
+  converted_type : ConvertedType?
+  logical_type : LogicalType?
+  scale : Int32?
+  precision : Int32?
+  max_def_level : Int32
+  max_rep_level : Int32
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct ColumnMetaData {
+  physical_type : PhysicalType
+  encodings : Array[@encoding.Encoding]
+  path_in_schema : Array[String]
+  codec : @compression.Codec
+  num_values : Int64
+  total_uncompressed_size : Int64
+  total_compressed_size : Int64
+  key_value_metadata : Array[KeyValue]?
+  data_page_offset : Int64
+  index_page_offset : Int64?
+  dictionary_page_offset : Int64?
+  statistics : Statistics?
+  encoding_stats : Array[PageEncodingStats]?
+  bloom_filter_offset : Int64?
+  bloom_filter_length : Int32?
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum ConvertedType {
+  Utf8
+  Map
+  MapKeyValue
+  List
+  Enum
+  Decimal
+  Date
+  TimeMillis
+  TimeMicros
+  TimestampMillis
+  TimestampMicros
+  Uint8
+  Uint16
+  Uint32
+  Uint64
+  Int8
+  Int16
+  Int32
+  Int64
+  Json
+  Bson
+  Interval
+}
+pub fn ConvertedType::from_thrift_id(Int32) -> Self raise FormatError
+pub fn ConvertedType::to_thrift_id(Self) -> Int32
+
+#derive(Eq, @debug.Debug)
+pub(all) struct DataPageHeader {
+  num_values : Int32
+  encoding : @encoding.Encoding
+  definition_level_encoding : @encoding.Encoding
+  repetition_level_encoding : @encoding.Encoding
+  statistics : Statistics?
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct DataPageHeaderV2 {
+  num_values : Int32
+  num_nulls : Int32
+  num_rows : Int32
+  encoding : @encoding.Encoding
+  definition_levels_byte_length : Int32
+  repetition_levels_byte_length : Int32
+  is_compressed : Bool
+  statistics : Statistics?
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct DictionaryPageHeader {
+  num_values : Int32
+  encoding : @encoding.Encoding
+  is_sorted : Bool?
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum FieldRepetitionType {
+  Required
+  Optional
+  Repeated
+}
+pub fn FieldRepetitionType::from_thrift_id(Int32) -> Self raise FormatError
+pub fn FieldRepetitionType::to_string(Self) -> String
+pub fn FieldRepetitionType::to_thrift_id(Self) -> Int32
+
+#derive(Eq, @debug.Debug)
+pub(all) struct FileMetaData {
+  version : Int32
+  schema : Array[SchemaElement]
+  num_rows : Int64
+  row_groups : Array[RowGroup]
+  key_value_metadata : Array[KeyValue]?
+  created_by : String?
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct KeyValue {
+  key : String
+  value : String?
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum LogicalType {
+  String
+  Map
+  List
+  Enum
+  Decimal(scale~ : Int32, precision~ : Int32)
+  Date
+  Time(is_adjusted_to_utc~ : Bool, unit~ : TimeUnit)
+  Timestamp(is_adjusted_to_utc~ : Bool, unit~ : TimeUnit)
+  Integer(bit_width~ : Int32, is_signed~ : Bool)
+  Unknown
+  Json
+  Bson
+  Uuid
+  Float16
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct PageEncodingStats {
+  page_type : PageType
+  encoding : @encoding.Encoding
+  count : Int32
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct PageHeader {
+  page_type : PageType
+  uncompressed_page_size : Int32
+  compressed_page_size : Int32
+  crc : Int32?
+  data_page_header : DataPageHeader?
+  dictionary_page_header : DictionaryPageHeader?
+  data_page_header_v2 : DataPageHeaderV2?
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum PageType {
+  DataPage
+  IndexPage
+  DictionaryPage
+  DataPageV2
+}
+pub fn PageType::from_thrift_id(Int32) -> Self raise FormatError
+pub fn PageType::to_thrift_id(Self) -> Int32
+
+#derive(Eq, @debug.Debug)
+pub(all) enum PhysicalType {
+  Boolean
+  Int32
+  Int64
+  Int96
+  Float
+  Double
+  ByteArray
+  FixedLenByteArray
+}
+pub fn PhysicalType::from_thrift_id(Int32) -> Self raise FormatError
+pub fn PhysicalType::to_string(Self) -> String
+pub fn PhysicalType::to_thrift_id(Self) -> Int32
+
+#derive(Eq, @debug.Debug)
+pub(all) struct RowGroup {
+  columns : Array[ColumnChunk]
+  total_byte_size : Int64
+  num_rows : Int64
+  sorting_columns : Array[SortingColumn]?
+  file_offset : Int64?
+  total_compressed_size : Int64?
+  ordinal : Int32?
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct SchemaDescriptor {
+  root_name : String
+  columns : Array[ColumnDescriptor]
+}
+pub fn SchemaDescriptor::column(Self, Int32) -> ColumnDescriptor
+pub fn SchemaDescriptor::find_column(Self, String) -> Int32?
+pub fn SchemaDescriptor::format_tree(Self, FileMetaData) -> String
+pub fn SchemaDescriptor::num_columns(Self) -> Int32
+
+#derive(Eq, @debug.Debug)
+pub(all) struct SchemaElement {
+  physical_type : PhysicalType?
+  type_length : Int32?
+  repetition_type : FieldRepetitionType?
+  name : String
+  num_children : Int32?
+  converted_type : ConvertedType?
+  scale : Int32?
+  precision : Int32?
+  field_id : Int32?
+  logical_type : LogicalType?
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct SortingColumn {
+  column_idx : Int32
+  descending : Bool
+  nulls_first : Bool
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct Statistics {
+  max : Bytes?
+  min : Bytes?
+  null_count : Int64?
+  distinct_count : Int64?
+  max_value : Bytes?
+  min_value : Bytes?
+  is_max_value_exact : Bool?
+  is_min_value_exact : Bool?
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum TimeUnit {
+  Millis
+  Micros
+  Nanos
+}
+
+// Type aliases
+
+// Traits

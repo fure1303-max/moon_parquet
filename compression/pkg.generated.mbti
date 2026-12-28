@@ -1,0 +1,51 @@
+// Generated file, DON'T EDIT IT
+package "fure1303/moon_parquet/compression"
+
+import {
+  "moonbitlang/core/debug",
+}
+
+// Values
+pub fn compress(Codec, Bytes) -> Bytes
+
+pub fn crc32(Bytes) -> UInt32
+
+pub fn decompress(Codec, Bytes, uncompressed_size? : Int32) -> Bytes raise CompressionError
+
+pub fn deflate_raw(Bytes) -> Bytes
+
+pub fn gzip_compress(Bytes) -> Bytes
+
+pub fn gzip_decompress(Bytes) -> Bytes raise CompressionError
+
+pub fn inflate_raw(Bytes) -> Bytes raise CompressionError
+
+pub fn snappy_compress(Bytes) -> Bytes
+
+pub fn snappy_decompress(Bytes) -> Bytes raise CompressionError
+
+// Errors
+#derive(Eq, @debug.Debug)
+pub suberror CompressionError {
+  UnsupportedCodec(Int32)
+  UnexpectedEof
+  CorruptData(String)
+  InvalidOffset(Int32)
+  SizeMismatch(expected~ : Int32, actual~ : Int32)
+  CrcMismatch(expected~ : UInt32, actual~ : UInt32)
+  SizeLimitExceeded(Int32)
+}
+
+// Types and methods
+#derive(Eq, @debug.Debug)
+pub(all) enum Codec {
+  Uncompressed
+  Snappy
+  Gzip
+}
+pub fn Codec::from_thrift_id(Int32) -> Self raise CompressionError
+pub fn Codec::to_thrift_id(Self) -> Int32
+
+// Type aliases
+
+// Traits

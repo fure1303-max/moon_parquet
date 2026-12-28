@@ -710,6 +710,17 @@ pub fn query_parquet_json(bytes : Bytes, query_json : String) -> String {
     stats_obj["columns_projected"] = i32_json(res.stats.columns_projected)
     stats_obj["total_rows_in_file"] = i64_json(res.stats.total_rows_in_file)
     stats_obj["rows_returned"] = i32_json(res.stats.rows_returned)
+    let rg_pruned_flags : Array[Json] = Array(
+      capacity=res.metadata.row_groups.length(),
+    )
+    for rg in res.metadata.row_groups {
+      let pruned = match pred_opt {
+        Some(p) => @pq.can_prune_row_group(rg, res.schema, p)
+        None => false
+      }
+      rg_pruned_flags.push(Json::boolean(pruned))
+    }
+    stats_obj["row_group_pruned_flags"] = Json::array(rg_pruned_flags)
     let cols_arr : Array[Json] = Array(capacity=res.table.num_columns())
     for col in res.table.columns {
       let c : Map[String, Json] = Map([])

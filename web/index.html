@@ -1,0 +1,2079 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MoonParquet Inspector — Pure MoonBit Offline Parquet Workbench</title>
+  <style>
+    :root {
+      --bg-canvas: #F7F8FA;
+      --bg-surface: #FFFFFF;
+      --bg-subtle: #F2F4F8;
+      --bg-hover: #EEF2F7;
+      --border: #E2E6EE;
+      --border-strong: #CBD5E1;
+      --text-primary: #111827;
+      --text-secondary: #5B6474;
+      --text-muted: #848D9F;
+      --accent: #1D4ED8;
+      --accent-hover: #1E40AF;
+      --accent-soft: #EFF6FF;
+      --accent-border: #BFDBFE;
+      --emerald: #059669;
+      --emerald-soft: #ECFDF5;
+      --emerald-border: #A7F3D0;
+      --amber: #D97706;
+      --amber-soft: #FFFBEB;
+      --amber-border: #FDE68A;
+      --danger: #DC2626;
+      --danger-soft: #FEF2F2;
+      --danger-border: #FECACA;
+      --radius-sm: 6px;
+      --radius-md: 8px;
+      --radius-lg: 10px;
+      --shadow-xs: 0 1px 2px rgba(17, 24, 39, 0.04);
+      --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      --font-mono: ui-monospace, "Cascadia Code", "SFMono-Regular", Menlo, Consolas, monospace;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      height: 100%;
+      background: var(--bg-canvas);
+      color: var(--text-primary);
+      font-family: var(--font-sans);
+      font-size: 13px;
+      line-height: 1.45;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .mono {
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .tnum {
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* App Shell */
+    .app-shell {
+      display: flex;
+      flex-direction: column;
+      min-height: 100vh;
+      max-width: 1680px;
+      margin: 0 auto;
+    }
+
+    /* Top Header */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 0 20px;
+      height: 54px;
+      background: var(--bg-surface);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .brand-mark {
+      width: 28px;
+      height: 28px;
+      border-radius: 7px;
+      background: var(--accent);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      color: #FFFFFF;
+    }
+
+    .brand-title {
+      font-size: 15px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      color: var(--text-primary);
+      white-space: nowrap;
+    }
+
+    .brand-badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: var(--bg-subtle);
+      border: 1px solid var(--border);
+      color: var(--text-secondary);
+      font-size: 11px;
+      font-weight: 500;
+      white-space: nowrap;
+    }
+
+    .topbar-controls {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .demo-group {
+      display: inline-flex;
+      align-items: center;
+      background: var(--bg-subtle);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 2px;
+      gap: 2px;
+    }
+
+    .demo-pill {
+      appearance: none;
+      border: none;
+      background: transparent;
+      color: var(--text-secondary);
+      font-family: var(--font-sans);
+      font-size: 12px;
+      font-weight: 600;
+      padding: 5px 11px;
+      border-radius: 6px;
+      cursor: pointer;
+      transition: background 0.12s ease, color 0.12s ease;
+      white-space: nowrap;
+    }
+
+    .demo-pill:hover {
+      color: var(--text-primary);
+      background: rgba(255, 255, 255, 0.6);
+    }
+
+    .demo-pill.active {
+      background: var(--bg-surface);
+      color: var(--accent);
+      box-shadow: var(--shadow-xs);
+    }
+
+    .btn {
+      appearance: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      height: 31px;
+      padding: 0 11px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-strong);
+      background: var(--bg-surface);
+      color: var(--text-primary);
+      font-family: var(--font-sans);
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.12s ease, border-color 0.12s ease;
+      white-space: nowrap;
+    }
+
+    .btn:hover:not(:disabled) {
+      background: var(--bg-subtle);
+      border-color: #94A3B8;
+    }
+
+    .btn:disabled {
+      opacity: 0.48;
+      cursor: not-allowed;
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #FFFFFF;
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background: var(--accent-hover);
+      border-color: var(--accent-hover);
+    }
+
+    .btn-sm {
+      height: 26px;
+      padding: 0 8px;
+      font-size: 11px;
+    }
+
+    /* Banners */
+    .banner {
+      display: none;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+      margin: 12px 20px 0;
+      padding: 10px 14px;
+      border-radius: var(--radius-md);
+      font-size: 12.5px;
+    }
+
+    .banner.visible {
+      display: flex;
+    }
+
+    .banner-warn {
+      background: var(--amber-soft);
+      border: 1px solid var(--amber-border);
+      color: #92400E;
+    }
+
+    .banner-error {
+      background: var(--danger-soft);
+      border: 1px solid var(--danger-border);
+      color: #991B1B;
+    }
+
+    .banner code {
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      background: rgba(17, 24, 39, 0.06);
+      padding: 1px 5px;
+      border-radius: 4px;
+    }
+
+    .banner-close {
+      background: transparent;
+      border: none;
+      color: inherit;
+      cursor: pointer;
+      font-size: 16px;
+      line-height: 1;
+      padding: 0 4px;
+      opacity: 0.7;
+    }
+
+    .banner-close:hover {
+      opacity: 1;
+    }
+
+    /* Main Content Container */
+    .content {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      padding: 14px 20px 20px;
+      flex: 1;
+    }
+
+    /* KPI Metric Strip */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    .kpi-card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 11px 14px;
+      box-shadow: var(--shadow-xs);
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      min-width: 0;
+    }
+
+    .kpi-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .kpi-label {
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--text-secondary);
+    }
+
+    .kpi-main {
+      display: flex;
+      align-items: baseline;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .kpi-value {
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+      font-size: 20px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      color: var(--text-primary);
+      line-height: 1.2;
+    }
+
+    .kpi-sub {
+      font-size: 11.5px;
+      color: var(--text-secondary);
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    /* Pills & Badges */
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 1px 7px;
+      border-radius: 999px;
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+      font-size: 10.5px;
+      font-weight: 600;
+      line-height: 1.5;
+      white-space: nowrap;
+    }
+
+    .pill-neutral {
+      background: var(--bg-subtle);
+      border: 1px solid var(--border);
+      color: var(--text-secondary);
+    }
+
+    .pill-accent {
+      background: var(--accent-soft);
+      border: 1px solid var(--accent-border);
+      color: var(--accent);
+    }
+
+    .pill-emerald {
+      background: var(--emerald-soft);
+      border: 1px solid var(--emerald-border);
+      color: var(--emerald);
+    }
+
+    .pill-amber {
+      background: var(--amber-soft);
+      border: 1px solid var(--amber-border);
+      color: var(--amber);
+    }
+
+    /* Workbench Split */
+    .workbench {
+      display: grid;
+      grid-template-columns: 356px minmax(0, 1fr);
+      gap: 12px;
+      align-items: start;
+      flex: 1;
+    }
+
+    .card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-xs);
+      overflow: hidden;
+    }
+
+    .card-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 9px 13px;
+      border-bottom: 1px solid var(--border);
+      background: #FAFBFD;
+    }
+
+    .card-title {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--text-primary);
+      letter-spacing: -0.01em;
+    }
+
+    .card-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .link-btn {
+      background: none;
+      border: none;
+      padding: 0 3px;
+      color: var(--accent);
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .link-btn:hover {
+      text-decoration: underline;
+    }
+
+    /* Left Rail */
+    .left-rail {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .schema-list {
+      max-height: 255px;
+      overflow-y: auto;
+      padding: 6px;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .schema-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 5px 7px;
+      border-radius: var(--radius-sm);
+      cursor: pointer;
+      transition: background 0.1s ease;
+      user-select: none;
+    }
+
+    .schema-item:hover {
+      background: var(--bg-hover);
+    }
+
+    .schema-item.unchecked {
+      opacity: 0.55;
+    }
+
+    .schema-item-left {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      min-width: 0;
+    }
+
+    .schema-item input[type="checkbox"] {
+      accent-color: var(--accent);
+      width: 14px;
+      height: 14px;
+      margin: 0;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .schema-col-name {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-primary);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .schema-item-right {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      flex-shrink: 0;
+    }
+
+    .type-tag {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      font-weight: 600;
+      padding: 1px 5px;
+      border-radius: 4px;
+      background: var(--bg-subtle);
+      color: var(--text-secondary);
+      border: 1px solid var(--border);
+    }
+
+    .null-tag {
+      font-family: var(--font-mono);
+      font-size: 9.5px;
+      font-weight: 600;
+      padding: 1px 4px;
+      border-radius: 4px;
+      color: var(--text-muted);
+      background: transparent;
+      border: 1px dashed var(--border-strong);
+    }
+
+    /* Row Group Inspector */
+    .rg-list {
+      max-height: 440px;
+      overflow-y: auto;
+      padding: 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .rg-card {
+      border: 1px solid var(--border);
+      border-left: 3px solid var(--emerald);
+      border-radius: var(--radius-md);
+      background: var(--bg-surface);
+      padding: 8px 10px;
+      transition: border-color 0.15s ease, opacity 0.15s ease, background 0.15s ease;
+    }
+
+    .rg-card.pruned {
+      border-color: var(--amber-border);
+      border-left: 3px solid var(--amber);
+      background: #FFFDF7;
+      opacity: 0.78;
+    }
+
+    .rg-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 6px;
+    }
+
+    .rg-id-wrap {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      min-width: 0;
+    }
+
+    .rg-id {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--text-primary);
+    }
+
+    .rg-card.pruned .rg-id {
+      text-decoration: line-through;
+      color: var(--text-secondary);
+    }
+
+    .rg-meta {
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+      font-size: 11px;
+      color: var(--text-secondary);
+    }
+
+    .rg-stats-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+      font-size: 10.5px;
+    }
+
+    .rg-stats-table tr {
+      border-top: 1px solid #F1F4F9;
+    }
+
+    .rg-stats-table tr.active-filter-col {
+      background: var(--accent-soft);
+    }
+
+    .rg-stats-table tr.active-filter-col td:first-child {
+      color: var(--accent);
+      font-weight: 700;
+    }
+
+    .rg-stats-table td {
+      padding: 2.5px 4px;
+      vertical-align: middle;
+    }
+
+    .rg-stat-col {
+      color: var(--text-secondary);
+      font-weight: 600;
+      max-width: 96px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .rg-stat-range {
+      color: var(--text-primary);
+      max-width: 155px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .rg-stat-nulls {
+      color: var(--text-muted);
+      text-align: right;
+      white-space: nowrap;
+    }
+
+    /* Main Workspace */
+    .main-pane {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      min-width: 0;
+    }
+
+    /* Query Bar */
+    .query-card {
+      padding: 11px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+
+    .query-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .where-label {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--accent);
+      background: var(--accent-soft);
+      border: 1px solid var(--accent-border);
+      padding: 4px 8px;
+      border-radius: var(--radius-sm);
+      letter-spacing: 0.04em;
+    }
+
+    .input, .select {
+      height: 31px;
+      padding: 0 9px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-strong);
+      background: var(--bg-surface);
+      color: var(--text-primary);
+      font-family: var(--font-mono);
+      font-size: 12px;
+      outline: none;
+      transition: border-color 0.12s ease, box-shadow 0.12s ease;
+    }
+
+    .input:focus, .select:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 2px rgba(29, 78, 216, 0.14);
+    }
+
+    .select-col {
+      min-width: 155px;
+    }
+
+    .select-op {
+      min-width: 108px;
+    }
+
+    .input-val {
+      flex: 1;
+      min-width: 150px;
+      max-width: 280px;
+    }
+
+    .input:disabled {
+      background: var(--bg-subtle);
+      color: var(--text-muted);
+      cursor: not-allowed;
+    }
+
+    .preset-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      padding-top: 2px;
+    }
+
+    .preset-group {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .preset-label {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--text-secondary);
+    }
+
+    .preset-chip {
+      appearance: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 3px 9px;
+      border-radius: 999px;
+      border: 1px solid var(--border-strong);
+      background: var(--bg-subtle);
+      color: var(--text-primary);
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.12s ease;
+    }
+
+    .preset-chip:hover {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+      color: var(--accent);
+    }
+
+    .preset-chip.active {
+      border-color: var(--accent);
+      background: var(--accent);
+      color: #FFFFFF;
+    }
+
+    .query-status-text {
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+      font-size: 11.5px;
+      color: var(--text-secondary);
+    }
+
+    /* Tabbed Output Panel */
+    .tabs-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 0 13px;
+      height: 40px;
+      border-bottom: 1px solid var(--border);
+      background: #FAFBFD;
+    }
+
+    .tab-buttons {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      height: 100%;
+    }
+
+    .tab-btn {
+      appearance: none;
+      position: relative;
+      height: 100%;
+      padding: 0 12px;
+      border: none;
+      background: transparent;
+      color: var(--text-secondary);
+      font-family: var(--font-sans);
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .tab-btn:hover {
+      color: var(--text-primary);
+    }
+
+    .tab-btn.active {
+      color: var(--accent);
+    }
+
+    .tab-btn.active::after {
+      content: "";
+      position: absolute;
+      left: 6px;
+      right: 6px;
+      bottom: 0;
+      height: 2px;
+      background: var(--accent);
+      border-radius: 2px 2px 0 0;
+    }
+
+    .tab-panel {
+      display: none;
+    }
+
+    .tab-panel.active {
+      display: block;
+    }
+
+    /* Data Table */
+    .table-wrap {
+      overflow: auto;
+      max-height: 556px;
+      min-height: 360px;
+    }
+
+    .data-table {
+      width: 100%;
+      border-collapse: separate;
+      border-spacing: 0;
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+      font-size: 12px;
+    }
+
+    .data-table thead th {
+      position: sticky;
+      top: 0;
+      z-index: 5;
+      background: #F4F6FA;
+      color: var(--text-secondary);
+      font-weight: 700;
+      font-size: 11px;
+      text-align: left;
+      padding: 8px 11px;
+      border-bottom: 1px solid var(--border-strong);
+      border-right: 1px solid var(--border);
+      white-space: nowrap;
+    }
+
+    .data-table thead th.cell-num {
+      text-align: right;
+    }
+
+    .data-table thead th:last-child {
+      border-right: none;
+    }
+
+    .th-type {
+      display: block;
+      font-size: 9.5px;
+      font-weight: 500;
+      color: var(--text-muted);
+      margin-top: 1px;
+    }
+
+    .data-table tbody td {
+      padding: 6px 11px;
+      border-bottom: 1px solid #EEF1F6;
+      border-right: 1px solid #F3F5F9;
+      color: var(--text-primary);
+      white-space: nowrap;
+      max-width: 280px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .data-table tbody td:last-child {
+      border-right: none;
+    }
+
+    .data-table tbody tr:hover td {
+      background: #F8FAFC;
+    }
+
+    .col-rownum {
+      width: 48px;
+      text-align: right !important;
+      color: var(--text-muted) !important;
+      background: #FAFBFD;
+      user-select: none;
+    }
+
+    .cell-num {
+      text-align: right;
+    }
+
+    .cell-null {
+      display: inline-block;
+      padding: 0 5px;
+      border-radius: 4px;
+      background: var(--bg-subtle);
+      border: 1px solid var(--border);
+      color: var(--text-muted);
+      font-size: 10px;
+      font-weight: 600;
+      letter-spacing: 0.03em;
+    }
+
+    .cell-bool-true {
+      color: var(--emerald);
+      font-weight: 600;
+    }
+
+    .cell-bool-false {
+      color: var(--text-secondary);
+    }
+
+    .cell-bin {
+      color: #475569;
+    }
+
+    .empty-state {
+      padding: 56px 24px;
+      text-align: center;
+      color: var(--text-secondary);
+    }
+
+    .empty-state-title {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--text-primary);
+      margin-bottom: 4px;
+    }
+
+    /* Schema Tree & CSV Panels */
+    .meta-strip {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      padding: 10px 14px;
+      border-bottom: 1px solid var(--border);
+      background: #FAFBFD;
+      font-size: 12px;
+    }
+
+    .meta-kv {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .meta-k {
+      color: var(--text-secondary);
+      font-weight: 600;
+    }
+
+    .meta-v {
+      font-family: var(--font-mono);
+      color: var(--text-primary);
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      padding: 1px 7px;
+      border-radius: 4px;
+      font-size: 11.5px;
+    }
+
+    .code-pre {
+      margin: 0;
+      padding: 14px;
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+      font-size: 12px;
+      line-height: 1.55;
+      color: var(--text-primary);
+      background: var(--bg-surface);
+      overflow: auto;
+      max-height: 500px;
+      white-space: pre;
+    }
+
+    .csv-toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 9px 14px;
+      border-bottom: 1px solid var(--border);
+      background: #FAFBFD;
+    }
+
+    /* Drag & Drop Overlay */
+    .drop-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 100;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      background: rgba(29, 78, 216, 0.08);
+      backdrop-filter: blur(2px);
+      padding: 24px;
+    }
+
+    .drop-overlay.active {
+      display: flex;
+    }
+
+    .drop-box {
+      background: var(--bg-surface);
+      border: 2px dashed var(--accent);
+      border-radius: 14px;
+      padding: 36px 56px;
+      text-align: center;
+      box-shadow: 0 12px 32px rgba(17, 24, 39, 0.12);
+    }
+
+    .drop-box h2 {
+      margin: 0 0 6px;
+      font-size: 17px;
+      color: var(--accent);
+    }
+
+    .drop-box p {
+      margin: 0;
+      color: var(--text-secondary);
+      font-size: 13px;
+    }
+
+    @media (max-width: 1120px) {
+      .kpi-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+      .workbench {
+        grid-template-columns: 1fr;
+      }
+      .schema-list, .rg-list {
+        max-height: 280px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="drop-overlay" id="dropOverlay">
+    <div class="drop-box">
+      <h2>Drop .parquet file to inspect locally</h2>
+      <p>Decoded 100% offline in your browser by MoonParquet (MoonBit Wasm/JS engine).</p>
+    </div>
+  </div>
+
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true">
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+            <rect x="1.5" y="2" width="3.5" height="12" rx="1" fill="currentColor" opacity="0.95"/>
+            <rect x="6.25" y="4.5" width="3.5" height="9.5" rx="1" fill="currentColor" opacity="0.75"/>
+            <rect x="11" y="1.5" width="3.5" height="12.5" rx="1" fill="currentColor" opacity="0.55"/>
+          </svg>
+        </span>
+        <span class="brand-title">MoonParquet Inspector</span>
+        <span class="brand-badge">Pure MoonBit · Zero-Dep · Wasm/JS</span>
+      </div>
+
+      <div class="topbar-controls">
+        <div class="demo-group" role="group" aria-label="Built-in demo datasets">
+          <button class="demo-pill active" data-demo="telemetry" id="demoTelemetry">Telemetry</button>
+          <button class="demo-pill" data-demo="ecommerce" id="demoEcommerce">E-Commerce</button>
+          <button class="demo-pill" data-demo="quant_ticks" id="demoQuantTicks">Quant Ticks</button>
+        </div>
+
+        <input type="file" id="fileInput" accept=".parquet,application/octet-stream" hidden />
+        <button class="btn" id="openFileBtn" title="Open a local .parquet file (or drag &amp; drop anywhere)">
+          <svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6">
+            <path d="M2 12.5V4a1 1 0 0 1 1-1h3.5l1.5 1.5H13a1 1 0 0 1 1 1v7a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1Z"/>
+          </svg>
+          Open .parquet
+        </button>
+
+        <button class="btn" id="downloadBtn" disabled title="Download active Parquet binary">
+          <svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6">
+            <path d="M8 2.5v8m0 0-3-3m3 3 3-3M2.5 13h11"/>
+          </svg>
+          Download .parquet
+        </button>
+      </div>
+    </header>
+
+    <div class="banner banner-warn" id="fileProtocolBanner" role="alert">
+      <div>
+        <strong>Local HTTP server required for ES Module loading:</strong>
+        Browsers block ES module imports over <code>file://</code>. Run <code>npx serve .</code> or
+        <code>python -m http.server 8080</code> from the repository root, then open
+        <code>http://localhost:8080/web/index.html</code>.
+      </div>
+      <button class="banner-close" id="closeProtocolBanner" aria-label="Dismiss">&times;</button>
+    </div>
+
+    <div class="banner banner-error" id="errorBanner" role="alert">
+      <div id="errorText"></div>
+      <button class="banner-close" id="closeErrorBanner" aria-label="Dismiss">&times;</button>
+    </div>
+
+    <main class="content">
+      <!-- KPI Metric Strip -->
+      <section class="kpi-grid" aria-label="File and query metrics">
+        <div class="kpi-card">
+          <div class="kpi-header">
+            <span class="kpi-label">Rows &amp; Row Groups</span>
+            <span class="pill pill-neutral" id="kpiFileLabel">—</span>
+          </div>
+          <div class="kpi-main">
+            <span class="kpi-value" id="kpiRows">—</span>
+          </div>
+          <div class="kpi-sub" id="kpiRowGroupsSub">Loading MoonParquet engine…</div>
+        </div>
+
+        <div class="kpi-card">
+          <div class="kpi-header">
+            <span class="kpi-label">File Size &amp; Compression</span>
+            <span class="pill pill-accent" id="kpiCodecBadge">—</span>
+          </div>
+          <div class="kpi-main">
+            <span class="kpi-value" id="kpiFileSize">—</span>
+            <span class="pill pill-emerald" id="kpiRatioBadge">—</span>
+          </div>
+          <div class="kpi-sub" id="kpiBytesSub">—</div>
+        </div>
+
+        <div class="kpi-card">
+          <div class="kpi-header">
+            <span class="kpi-label">Schema &amp; Projection</span>
+            <span class="pill pill-neutral" id="kpiProjBadge">—</span>
+          </div>
+          <div class="kpi-main">
+            <span class="kpi-value" id="kpiCols">—</span>
+          </div>
+          <div class="kpi-sub" id="kpiNullSub">—</div>
+        </div>
+
+        <div class="kpi-card">
+          <div class="kpi-header">
+            <span class="kpi-label">Query Pushdown Efficiency</span>
+            <span class="pill pill-neutral" id="kpiLatencyBadge">— ms</span>
+          </div>
+          <div class="kpi-main">
+            <span class="kpi-value" id="kpiPruned">—</span>
+          </div>
+          <div class="kpi-sub" id="kpiQuerySub">—</div>
+        </div>
+      </section>
+
+      <!-- Main Split Workbench -->
+      <section class="workbench">
+        <!-- Left Rail -->
+        <aside class="left-rail">
+          <!-- Schema & Column Projection -->
+          <div class="card">
+            <div class="card-header">
+              <span class="card-title">Schema &amp; Column Projection</span>
+              <div class="card-actions">
+                <button class="link-btn" id="selectAllColsBtn">All</button>
+                <span style="color: var(--border-strong);">|</span>
+                <button class="link-btn" id="selectMinimalColsBtn">Top 3</button>
+                <span class="pill pill-neutral" id="schemaCountPill">0/0</span>
+              </div>
+            </div>
+            <div class="schema-list" id="schemaList"></div>
+          </div>
+
+          <!-- Row-Group Statistics & Pruning Inspector -->
+          <div class="card">
+            <div class="card-header">
+              <span class="card-title">Row-Group Pushdown</span>
+              <span class="pill pill-emerald" id="rgSummaryPill">0 Scanned</span>
+            </div>
+            <div class="rg-list" id="rgList"></div>
+          </div>
+        </aside>
+
+        <!-- Right Main Workspace -->
+        <div class="main-pane">
+          <!-- Predicate Pushdown Query Bar -->
+          <div class="card query-card">
+            <div class="query-row">
+              <span class="where-label">WHERE</span>
+              <select class="select select-col" id="filterCol" aria-label="Filter column"></select>
+              <select class="select select-op" id="filterOp" aria-label="Filter operator">
+                <option value="=">=</option>
+                <option value="!=">!=</option>
+                <option value=">">&gt;</option>
+                <option value=">=">&gt;=</option>
+                <option value="<">&lt;</option>
+                <option value="<=">&lt;=</option>
+                <option value="is_null">IS NULL</option>
+                <option value="is_not_null">IS NOT NULL</option>
+              </select>
+              <input class="input input-val" id="filterVal" type="text" placeholder="Filter value (e.g. 80.0)" autocomplete="off" />
+              <button class="btn btn-primary" id="runQueryBtn">Run Query</button>
+              <button class="btn" id="resetQueryBtn">Reset</button>
+            </div>
+            <div class="preset-row">
+              <div class="preset-group" id="presetGroup">
+                <span class="preset-label">Pushdown Presets:</span>
+              </div>
+              <span class="query-status-text" id="queryStatusText">Full scan · no predicate active</span>
+            </div>
+          </div>
+
+          <!-- Tabbed Output Panel -->
+          <div class="card">
+            <div class="tabs-header">
+              <div class="tab-buttons" role="tablist">
+                <button class="tab-btn active" role="tab" data-tab="table" id="tabBtnTable">
+                  Data Table <span class="pill pill-neutral" id="tableRowBadge">0</span>
+                </button>
+                <button class="tab-btn" role="tab" data-tab="schema" id="tabBtnSchema">
+                  Schema Tree
+                </button>
+                <button class="tab-btn" role="tab" data-tab="csv" id="tabBtnCsv">
+                  Export CSV
+                </button>
+              </div>
+              <span class="query-status-text" id="tableMetaHint">Showing 0 rows</span>
+            </div>
+
+            <!-- Tab 1: Data Table -->
+            <div class="tab-panel active" id="panelTable">
+              <div class="table-wrap" id="tableWrap">
+                <table class="data-table" id="dataTable">
+                  <thead id="tableHead"></thead>
+                  <tbody id="tableBody"></tbody>
+                </table>
+              </div>
+            </div>
+
+            <!-- Tab 2: Schema Tree -->
+            <div class="tab-panel" id="panelSchema">
+              <div class="meta-strip" id="fileMetaStrip"></div>
+              <pre class="code-pre" id="schemaTreePre"></pre>
+            </div>
+
+            <!-- Tab 3: Export CSV -->
+            <div class="tab-panel" id="panelCsv">
+              <div class="csv-toolbar">
+                <span class="query-status-text" id="csvStatsText">0 lines</span>
+                <div style="display:flex; gap:8px;">
+                  <button class="btn btn-sm btn-primary" id="copyCsvBtn">Copy CSV</button>
+                  <button class="btn btn-sm" id="downloadCsvBtn">Download .csv</button>
+                </div>
+              </div>
+              <pre class="code-pre" id="csvPre"></pre>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script type="module">
+    const DEMO_PRESETS = {
+      telemetry: [
+        { label: "temp_c >= 80.0", col: "temp_c", op: ">=", value: "80.0", hint: "Prunes 2/3 RGs" },
+        { label: "region = eu-central", col: "region", op: "=", value: "eu-central", hint: "Prunes 2/3 RGs" },
+      ],
+      ecommerce: [
+        { label: "amount_usd >= 450", col: "amount_usd", op: ">=", value: "450", hint: "Prunes 2/3 RGs" },
+        { label: "customer_tier = gold", col: "customer_tier", op: "=", value: "gold", hint: "Prunes 2/3 RGs" },
+      ],
+      quant_ticks: [
+        { label: "symbol = NVDA", col: "symbol", op: "=", value: "NVDA", hint: "Prunes 3/4 RGs" },
+        { label: "bid_price >= 870", col: "bid_price", op: ">=", value: "870", hint: "Prunes 3/4 RGs" },
+      ],
+    };
+
+    const DEMO_FILENAMES = {
+      telemetry: "telemetry_demo.parquet",
+      ecommerce: "ecommerce_demo.parquet",
+      quant_ticks: "quant_ticks_demo.parquet",
+    };
+
+    const state = {
+      api: null,
+      bytes: null,
+      fileName: "",
+      activeDemo: "telemetry",
+      inspect: null,
+      queryResult: null,
+      selectedCols: new Set(),
+      predicate: null, // { col, op, value } or null
+      activePresetIndex: -1,
+      lastQueryMs: 0,
+      activeTab: "table",
+    };
+
+    const els = {
+      fileProtocolBanner: document.getElementById("fileProtocolBanner"),
+      closeProtocolBanner: document.getElementById("closeProtocolBanner"),
+      errorBanner: document.getElementById("errorBanner"),
+      errorText: document.getElementById("errorText"),
+      closeErrorBanner: document.getElementById("closeErrorBanner"),
+      dropOverlay: document.getElementById("dropOverlay"),
+      fileInput: document.getElementById("fileInput"),
+      openFileBtn: document.getElementById("openFileBtn"),
+      downloadBtn: document.getElementById("downloadBtn"),
+      demoPills: Array.from(document.querySelectorAll(".demo-pill")),
+      // KPIs
+      kpiFileLabel: document.getElementById("kpiFileLabel"),
+      kpiRows: document.getElementById("kpiRows"),
+      kpiRowGroupsSub: document.getElementById("kpiRowGroupsSub"),
+      kpiCodecBadge: document.getElementById("kpiCodecBadge"),
+      kpiFileSize: document.getElementById("kpiFileSize"),
+      kpiRatioBadge: document.getElementById("kpiRatioBadge"),
+      kpiBytesSub: document.getElementById("kpiBytesSub"),
+      kpiProjBadge: document.getElementById("kpiProjBadge"),
+      kpiCols: document.getElementById("kpiCols"),
+      kpiNullSub: document.getElementById("kpiNullSub"),
+      kpiLatencyBadge: document.getElementById("kpiLatencyBadge"),
+      kpiPruned: document.getElementById("kpiPruned"),
+      kpiQuerySub: document.getElementById("kpiQuerySub"),
+      // Left Rail
+      selectAllColsBtn: document.getElementById("selectAllColsBtn"),
+      selectMinimalColsBtn: document.getElementById("selectMinimalColsBtn"),
+      schemaCountPill: document.getElementById("schemaCountPill"),
+      schemaList: document.getElementById("schemaList"),
+      rgSummaryPill: document.getElementById("rgSummaryPill"),
+      rgList: document.getElementById("rgList"),
+      // Query Bar
+      filterCol: document.getElementById("filterCol"),
+      filterOp: document.getElementById("filterOp"),
+      filterVal: document.getElementById("filterVal"),
+      runQueryBtn: document.getElementById("runQueryBtn"),
+      resetQueryBtn: document.getElementById("resetQueryBtn"),
+      presetGroup: document.getElementById("presetGroup"),
+      queryStatusText: document.getElementById("queryStatusText"),
+      // Tabs
+      tabBtns: Array.from(document.querySelectorAll(".tab-btn")),
+      tableRowBadge: document.getElementById("tableRowBadge"),
+      tableMetaHint: document.getElementById("tableMetaHint"),
+      panelTable: document.getElementById("panelTable"),
+      panelSchema: document.getElementById("panelSchema"),
+      panelCsv: document.getElementById("panelCsv"),
+      tableHead: document.getElementById("tableHead"),
+      tableBody: document.getElementById("tableBody"),
+      fileMetaStrip: document.getElementById("fileMetaStrip"),
+      schemaTreePre: document.getElementById("schemaTreePre"),
+      csvStatsText: document.getElementById("csvStatsText"),
+      copyCsvBtn: document.getElementById("copyCsvBtn"),
+      downloadCsvBtn: document.getElementById("downloadCsvBtn"),
+      csvPre: document.getElementById("csvPre"),
+    };
+
+    function formatBytes(n) {
+      if (n == null || Number.isNaN(n)) return "—";
+      if (n < 1024) return `${n} B`;
+      if (n < 1024 * 1024) return `${(n / 1024).toFixed(2)} KB`;
+      return `${(n / (1024 * 1024)).toFixed(2)} MB`;
+    }
+
+    function formatInt(n) {
+      return Number(n || 0).toLocaleString("en-US");
+    }
+
+    function shortTypeLabel(col) {
+      if (col.logical_type === "STRING" || col.converted_type === "UTF8") return "UTF8";
+      if (col.logical_type) return col.logical_type;
+      if (col.physical_type === "FIXED_LEN_BYTE_ARRAY" && col.type_length) {
+        return `FIXED(${col.type_length})`;
+      }
+      if (col.physical_type === "BYTE_ARRAY") return "BINARY";
+      return col.physical_type;
+    }
+
+    function isNumericPhysical(pt) {
+      return pt === "INT32" || pt === "INT64" || pt === "FLOAT" || pt === "DOUBLE";
+    }
+
+    function showError(msg) {
+      els.errorText.textContent = msg;
+      els.errorBanner.classList.add("visible");
+    }
+
+    function clearError() {
+      els.errorBanner.classList.remove("visible");
+      els.errorText.textContent = "";
+    }
+
+    function escapeHtml(s) {
+      return String(s)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function parsePredicateValue(rawStr, colInfo) {
+      const trimmed = rawStr.trim();
+      if (!colInfo) return trimmed;
+      const pt = colInfo.physical_type;
+      if (pt === "BOOLEAN") {
+        const lower = trimmed.toLowerCase();
+        if (lower === "true" || lower === "1") return true;
+        if (lower === "false" || lower === "0") return false;
+        throw new Error(`Column "${colInfo.dotted_name}" is BOOLEAN — enter "true" or "false".`);
+      }
+      if (pt === "INT32" || pt === "INT64") {
+        if (!/^[+-]?\d+$/.test(trimmed)) {
+          throw new Error(`Column "${colInfo.dotted_name}" is ${pt} — enter an integer value.`);
+        }
+        // Pass numeric string for INT64 so 64-bit integers retain exact precision in MoonBit bridge
+        return pt === "INT64" ? trimmed : Number.parseInt(trimmed, 10);
+      }
+      if (pt === "FLOAT" || pt === "DOUBLE") {
+        const num = Number(trimmed);
+        if (trimmed === "" || Number.isNaN(num) || !Number.isFinite(num)) {
+          throw new Error(`Column "${colInfo.dotted_name}" is ${pt} — enter a valid number.`);
+        }
+        return num;
+      }
+      return rawStr;
+    }
+
+    function buildQueryPayload() {
+      const cols = state.inspect.columns
+        .map((c) => c.dotted_name)
+        .filter((name) => state.selectedCols.has(name));
+
+      const payload = { max_rows: 500 };
+      if (cols.length > 0 && cols.length < state.inspect.columns.length) {
+        payload.columns = cols;
+      }
+
+      if (state.predicate) {
+        const { col, op, value } = state.predicate;
+        if (op === "is_null" || op === "is_not_null") {
+          payload.predicate = { col, op };
+        } else {
+          const colInfo = state.inspect.columns.find((c) => c.dotted_name === col);
+          payload.predicate = {
+            col,
+            op,
+            value: parsePredicateValue(value, colInfo),
+          };
+        }
+      }
+      return payload;
+    }
+
+    function runQuery() {
+      if (!state.api || !state.bytes || !state.inspect) return;
+      clearError();
+
+      if (state.selectedCols.size === 0) {
+        showError("Select at least one column in Schema & Column Projection.");
+        return;
+      }
+
+      let payload;
+      try {
+        payload = buildQueryPayload();
+      } catch (err) {
+        showError(err instanceof Error ? err.message : String(err));
+        return;
+      }
+
+      const qJson = JSON.stringify(payload);
+      const t0 = performance.now();
+      const raw = state.api.query_parquet_json(state.bytes, qJson);
+      const elapsed = performance.now() - t0;
+
+      const parsed = JSON.parse(raw);
+      if (!parsed.ok) {
+        showError(`MoonParquet query error: ${parsed.error}`);
+        return;
+      }
+
+      state.queryResult = parsed;
+      state.lastQueryMs = elapsed;
+      renderAll();
+    }
+
+    function loadParquetBytes(bytes, fileName, demoKey = null) {
+      if (!state.api) return;
+      clearError();
+      const u8 = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes);
+      const rawInspect = state.api.inspect_parquet_json(u8);
+      const inspect = JSON.parse(rawInspect);
+      if (!inspect.ok) {
+        showError(`Failed to parse "${fileName}": ${inspect.error}`);
+        return;
+      }
+
+      state.bytes = u8;
+      state.fileName = fileName;
+      state.activeDemo = demoKey;
+      state.inspect = inspect;
+      state.selectedCols = new Set(inspect.columns.map((c) => c.dotted_name));
+      state.predicate = null;
+      state.activePresetIndex = -1;
+
+      els.downloadBtn.disabled = false;
+      updateDemoPills();
+      populateFilterControls();
+      renderPresets();
+      runQuery();
+    }
+
+    function loadDemo(demoKey) {
+      if (!state.api) return;
+      const bytes = state.api.generate_demo_parquet(demoKey);
+      if (!bytes || bytes.length === 0) {
+        showError(`Failed to generate built-in demo "${demoKey}".`);
+        return;
+      }
+      loadParquetBytes(bytes, DEMO_FILENAMES[demoKey] || `${demoKey}.parquet`, demoKey);
+    }
+
+    function updateDemoPills() {
+      for (const pill of els.demoPills) {
+        pill.classList.toggle("active", pill.dataset.demo === state.activeDemo);
+      }
+    }
+
+    function populateFilterControls() {
+      const cols = state.inspect.columns;
+      els.filterCol.innerHTML = cols
+        .map((c) => `<option value="${escapeHtml(c.dotted_name)}">${escapeHtml(c.dotted_name)} (${escapeHtml(shortTypeLabel(c))})</option>`)
+        .join("");
+      els.filterOp.value = ">=";
+      els.filterVal.value = "";
+      els.filterVal.disabled = false;
+    }
+
+    function renderPresets() {
+      const presets = state.activeDemo ? (DEMO_PRESETS[state.activeDemo] || []) : [];
+      els.presetGroup.innerHTML = `<span class="preset-label">Pushdown Presets:</span>`;
+      if (presets.length === 0) {
+        const span = document.createElement("span");
+        span.className = "query-status-text";
+        span.textContent = "Custom file loaded — filter any column above to test statistics pushdown";
+        els.presetGroup.appendChild(span);
+        return;
+      }
+
+      presets.forEach((p, idx) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = `preset-chip${state.activePresetIndex === idx ? " active" : ""}`;
+        btn.dataset.presetIndex = String(idx);
+        btn.innerHTML = `<span>${escapeHtml(p.label)}</span>`;
+        btn.title = `${p.hint} via Row-Group Min/Max Statistics`;
+        btn.addEventListener("click", () => {
+          els.filterCol.value = p.col;
+          els.filterOp.value = p.op;
+          els.filterVal.value = p.value;
+          els.filterVal.disabled = false;
+          state.predicate = { col: p.col, op: p.op, value: p.value };
+          state.activePresetIndex = idx;
+          renderPresets();
+          runQuery();
+        });
+        els.presetGroup.appendChild(btn);
+      });
+    }
+
+    function getPrimaryCodec(inspect) {
+      const codecs = new Set();
+      for (const rg of inspect.row_groups || []) {
+        for (const col of rg.columns || []) {
+          if (col.codec) codecs.add(col.codec);
+        }
+      }
+      if (codecs.size === 0) return "UNCOMPRESSED";
+      return Array.from(codecs).join(" / ");
+    }
+
+    function renderKPIs() {
+      const meta = state.inspect;
+      const qr = state.queryResult;
+      const st = qr.stats;
+
+      // 1. Rows & Row Groups
+      els.kpiFileLabel.textContent = state.fileName;
+      els.kpiRows.textContent = `${formatInt(meta.num_rows)} rows`;
+      els.kpiRowGroupsSub.textContent = `${meta.num_row_groups} Row Groups · Format v${meta.version}`;
+
+      // 2. File Size & Compression
+      const codec = getPrimaryCodec(meta);
+      els.kpiCodecBadge.textContent = codec;
+      els.kpiFileSize.textContent = formatBytes(meta.file_size);
+      const uncomp = meta.total_uncompressed_size || 0;
+      const comp = meta.total_compressed_size || 0;
+      if (uncomp > 0 && comp > 0) {
+        const ratio = uncomp / comp;
+        els.kpiRatioBadge.textContent = `${ratio.toFixed(2)}x ratio`;
+        els.kpiRatioBadge.className = ratio >= 1.05 ? "pill pill-emerald" : "pill pill-neutral";
+        els.kpiBytesSub.textContent = `${formatBytes(comp)} compressed / ${formatBytes(uncomp)} raw`;
+      } else {
+        els.kpiRatioBadge.textContent = "1.00x";
+        els.kpiRatioBadge.className = "pill pill-neutral";
+        els.kpiBytesSub.textContent = `${formatBytes(meta.file_size)} total bytes`;
+      }
+
+      // 3. Schema & Projection
+      const nullableCount = meta.columns.filter((c) => c.nullable).length;
+      const reqCount = meta.num_columns - nullableCount;
+      els.kpiCols.textContent = `${st.columns_projected} / ${st.total_columns} cols`;
+      const isProjected = st.columns_projected < st.total_columns;
+      els.kpiProjBadge.textContent = isProjected ? "PROJECTED" : "ALL COLS";
+      els.kpiProjBadge.className = isProjected ? "pill pill-accent" : "pill pill-neutral";
+      els.kpiNullSub.textContent = `${nullableCount} nullable · ${reqCount} required`;
+
+      // 4. Pushdown & Latency
+      els.kpiLatencyBadge.textContent = `${state.lastQueryMs.toFixed(2)} ms`;
+      els.kpiLatencyBadge.className = "pill pill-emerald";
+      els.kpiPruned.textContent = `${st.row_groups_pruned} / ${st.total_row_groups} RGs Pruned`;
+      els.kpiQuerySub.textContent = `${st.row_groups_scanned} scanned · ${formatInt(st.rows_returned)} rows matched`;
+
+      // Active query status text
+      if (state.predicate) {
+        const p = state.predicate;
+        const expr =
+          p.op === "is_null"
+            ? `${p.col} IS NULL`
+            : p.op === "is_not_null"
+              ? `${p.col} IS NOT NULL`
+              : `${p.col} ${p.op} ${p.value}`;
+        els.queryStatusText.textContent = `Filter: ${expr} · ${st.rows_returned} rows in ${state.lastQueryMs.toFixed(2)} ms`;
+      } else {
+        els.queryStatusText.textContent = `Full scan (${st.columns_projected}/${st.total_columns} cols) · ${st.rows_returned} rows in ${state.lastQueryMs.toFixed(2)} ms`;
+      }
+    }
+
+    function renderSchemaSelector() {
+      const cols = state.inspect.columns;
+      els.schemaCountPill.textContent = `${state.selectedCols.size}/${cols.length}`;
+      els.schemaList.innerHTML = "";
+
+      for (const col of cols) {
+        const checked = state.selectedCols.has(col.dotted_name);
+        const label = document.createElement("label");
+        label.className = `schema-item${checked ? "" : " unchecked"}`;
+
+        const cb = document.createElement("input");
+        cb.type = "checkbox";
+        cb.checked = checked;
+        cb.dataset.colName = col.dotted_name;
+        cb.addEventListener("change", () => {
+          if (!cb.checked && state.selectedCols.size <= 1) {
+            cb.checked = true;
+            showError("At least one column must remain projected.");
+            return;
+          }
+          if (cb.checked) {
+            state.selectedCols.add(col.dotted_name);
+          } else {
+            state.selectedCols.delete(col.dotted_name);
+          }
+          runQuery();
+        });
+
+        const left = document.createElement("div");
+        left.className = "schema-item-left";
+        left.appendChild(cb);
+
+        const nameSpan = document.createElement("span");
+        nameSpan.className = "schema-col-name";
+        nameSpan.textContent = col.dotted_name;
+        nameSpan.title = `${col.dotted_name} · ${col.physical_type}${col.logical_type ? ` (${col.logical_type})` : ""}`;
+        left.appendChild(nameSpan);
+
+        const right = document.createElement("div");
+        right.className = "schema-item-right";
+
+        const typeTag = document.createElement("span");
+        typeTag.className = "type-tag";
+        typeTag.textContent = shortTypeLabel(col);
+        right.appendChild(typeTag);
+
+        if (col.nullable) {
+          const nullTag = document.createElement("span");
+          nullTag.className = "null-tag";
+          nullTag.textContent = "NULL?";
+          right.appendChild(nullTag);
+        }
+
+        label.appendChild(left);
+        label.appendChild(right);
+        els.schemaList.appendChild(label);
+      }
+    }
+
+    function renderRowGroups() {
+      const rgs = state.inspect.row_groups || [];
+      const st = state.queryResult.stats;
+      const flags = Array.isArray(st.row_group_pruned_flags) ? st.row_group_pruned_flags : [];
+      const activeFilterCol = state.predicate ? state.predicate.col : null;
+
+      if (st.row_groups_pruned > 0) {
+        els.rgSummaryPill.textContent = `${st.row_groups_scanned} Scanned · ${st.row_groups_pruned} Pruned`;
+        els.rgSummaryPill.className = "pill pill-amber";
+      } else {
+        els.rgSummaryPill.textContent = `${st.row_groups_scanned} Scanned · 0 Pruned`;
+        els.rgSummaryPill.className = "pill pill-emerald";
+      }
+
+      els.rgList.innerHTML = "";
+      if (rgs.length === 0) {
+        els.rgList.innerHTML = `<div class="empty-state" style="padding:20px;">No row groups (0-row Parquet file)</div>`;
+        return;
+      }
+
+      rgs.forEach((rg, idx) => {
+        const isPruned = Boolean(flags[idx]);
+        const card = document.createElement("div");
+        card.className = `rg-card${isPruned ? " pruned" : ""}`;
+        card.dataset.rgIndex = String(idx);
+        card.dataset.rgStatus = isPruned ? "PRUNED" : "SCANNED";
+
+        const statusPill = isPruned
+          ? `<span class="pill pill-amber">PRUNED</span>`
+          : `<span class="pill pill-emerald">SCANNED</span>`;
+
+        // Sort columns so active filter column appears first if present
+        const colChunks = [...(rg.columns || [])];
+        if (activeFilterCol) {
+          colChunks.sort((a, b) => {
+            if (a.name === activeFilterCol) return -1;
+            if (b.name === activeFilterCol) return 1;
+            return 0;
+          });
+        }
+
+        // For pruned row groups with an active filter, show the decisive predicate column
+        // prominently so both PRUNED and SCANNED row groups fit above the fold simultaneously.
+        const visibleChunks =
+          isPruned && activeFilterCol
+            ? colChunks.slice(0, 1)
+            : colChunks;
+        const hiddenCount = colChunks.length - visibleChunks.length;
+
+        const statRowsHtml = visibleChunks
+          .map((cc) => {
+            const s = cc.statistics;
+            let rangeStr = "no stats";
+            let nullStr = "—";
+            if (s) {
+              if (s.min != null && s.max != null) {
+                rangeStr = s.min === s.max ? `${s.min}` : `${s.min} .. ${s.max}`;
+              } else if (s.min != null) {
+                rangeStr = `min ${s.min}`;
+              } else if (s.max != null) {
+                rangeStr = `max ${s.max}`;
+              } else {
+                rangeStr = "all null";
+              }
+              nullStr = s.null_count != null ? `${s.null_count} null` : "—";
+            }
+            const hlClass = cc.name === activeFilterCol ? ' class="active-filter-col"' : "";
+            return `<tr${hlClass}>
+              <td class="rg-stat-col" title="${escapeHtml(cc.name)}">${escapeHtml(cc.name)}</td>
+              <td class="rg-stat-range" title="${escapeHtml(rangeStr)}">${escapeHtml(rangeStr)}</td>
+              <td class="rg-stat-nulls">${escapeHtml(nullStr)}</td>
+            </tr>`;
+          })
+          .join("");
+
+        const skippedFooterHtml =
+          hiddenCount > 0
+            ? `<div style="margin-top:4px;font-size:10.5px;color:var(--amber);font-family:var(--font-mono);">Skipped ${formatInt(rg.num_rows)} rows (${hiddenCount} other cols not decoded)</div>`
+            : "";
+
+        card.innerHTML = `
+          <div class="rg-top">
+            <div class="rg-id-wrap">
+              <span class="rg-id">RG #${rg.ordinal ?? idx}</span>
+              <span class="rg-meta">${formatInt(rg.num_rows)} rows · ${formatBytes(rg.total_compressed_size)}</span>
+            </div>
+            ${statusPill}
+          </div>
+          <table class="rg-stats-table">
+            <tbody>${statRowsHtml}</tbody>
+          </table>
+          ${skippedFooterHtml}
+        `;
+        els.rgList.appendChild(card);
+      });
+    }
+
+    function renderDataTable() {
+      const qr = state.queryResult;
+      const cols = qr.columns || [];
+      const rows = qr.rows || [];
+      const colMetaByName = new Map(state.inspect.columns.map((c) => [c.dotted_name, c]));
+
+      els.tableRowBadge.textContent = formatInt(rows.length);
+      els.tableMetaHint.textContent =
+        `Showing ${formatInt(rows.length)} rows × ${cols.length} projected cols`;
+
+      // Header
+      const thHtml = [
+        `<th class="col-rownum">#</th>`,
+        ...cols.map((c) => {
+          const meta = colMetaByName.get(c.name);
+          const isNum = meta && isNumericPhysical(meta.physical_type);
+          const alignClass = isNum ? ' class="cell-num"' : "";
+          return `<th${alignClass}>${escapeHtml(c.name)}<span class="th-type">${escapeHtml(c.type)}</span></th>`;
+        }),
+      ].join("");
+      els.tableHead.innerHTML = `<tr>${thHtml}</tr>`;
+
+      if (rows.length === 0) {
+        els.tableBody.innerHTML = `
+          <tr>
+            <td colspan="${cols.length + 1}" style="border:none;">
+              <div class="empty-state">
+                <div class="empty-state-title">No rows matched the active predicate</div>
+                <div>All non-matching row groups were pruned or filtered out. Click Reset to view all rows.</div>
+              </div>
+            </td>
+          </tr>
+        `;
+        return;
+      }
+
+      const frag = document.createDocumentFragment();
+      for (let i = 0; i < rows.length; i++) {
+        const row = rows[i];
+        const tr = document.createElement("tr");
+
+        const tdIdx = document.createElement("td");
+        tdIdx.className = "col-rownum";
+        tdIdx.textContent = String(i + 1);
+        tr.appendChild(tdIdx);
+
+        for (const c of cols) {
+          const td = document.createElement("td");
+          const meta = colMetaByName.get(c.name);
+          const pt = meta ? meta.physical_type : "";
+          const val = row[c.name];
+
+          if (val === null || val === undefined) {
+            if (isNumericPhysical(pt)) td.className = "cell-num";
+            td.innerHTML = `<span class="cell-null">NULL</span>`;
+          } else if (typeof val === "boolean") {
+            td.className = val ? "cell-bool-true" : "cell-bool-false";
+            td.textContent = val ? "true" : "false";
+          } else if (isNumericPhysical(pt)) {
+            td.className = "cell-num";
+            if ((pt === "FLOAT" || pt === "DOUBLE") && typeof val === "number") {
+              td.textContent = Number.isInteger(val) ? val.toFixed(1) : String(Number(val.toFixed(6)));
+            } else {
+              td.textContent = String(val);
+            }
+          } else if (pt === "FIXED_LEN_BYTE_ARRAY" || (pt === "BYTE_ARRAY" && meta && !meta.logical_type && !meta.converted_type)) {
+            td.className = "cell-bin";
+            td.textContent = String(val);
+            td.title = String(val);
+          } else {
+            td.textContent = String(val);
+            td.title = String(val);
+          }
+          tr.appendChild(td);
+        }
+        frag.appendChild(tr);
+      }
+
+      els.tableBody.innerHTML = "";
+      els.tableBody.appendChild(frag);
+    }
+
+    function renderSchemaTreeTab() {
+      const meta = state.inspect;
+      const items = [
+        ["Format Version", `v${meta.version}`],
+        ["Created By", meta.created_by || "Unknown"],
+        ["Row Groups", String(meta.num_row_groups)],
+        ["Total Rows", formatInt(meta.num_rows)],
+      ];
+      if (Array.isArray(meta.key_value_metadata) && meta.key_value_metadata.length > 0) {
+        items.push(["KV Metadata", `${meta.key_value_metadata.length} entries`]);
+      }
+
+      els.fileMetaStrip.innerHTML = items
+        .map(([k, v]) => `<div class="meta-kv"><span class="meta-k">${escapeHtml(k)}:</span><span class="meta-v">${escapeHtml(v)}</span></div>`)
+        .join("");
+
+      els.schemaTreePre.textContent = meta.schema_tree || "";
+    }
+
+    function renderCsvTab() {
+      const csv = state.queryResult.csv || "";
+      const lines = csv ? csv.trimEnd().split("\n").length : 0;
+      els.csvStatsText.textContent = `${formatInt(lines)} lines · ${formatBytes(new TextEncoder().encode(csv).length)}`;
+      els.csvPre.textContent = csv;
+    }
+
+    function renderAll() {
+      renderKPIs();
+      renderSchemaSelector();
+      renderRowGroups();
+      renderDataTable();
+      renderSchemaTreeTab();
+      renderCsvTab();
+    }
+
+    // Event Wiring
+    els.closeProtocolBanner.addEventListener("click", () => {
+      els.fileProtocolBanner.classList.remove("visible");
+    });
+    els.closeErrorBanner.addEventListener("click", clearError);
+
+    for (const pill of els.demoPills) {
+      pill.addEventListener("click", () => loadDemo(pill.dataset.demo));
+    }
+
+    els.openFileBtn.addEventListener("click", () => els.fileInput.click());
+    els.fileInput.addEventListener("change", async (e) => {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+      const buf = await file.arrayBuffer();
+      loadParquetBytes(new Uint8Array(buf), file.name, null);
+      els.fileInput.value = "";
+    });
+
+    els.downloadBtn.addEventListener("click", () => {
+      if (!state.bytes) return;
+      const blob = new Blob([state.bytes], { type: "application/vnd.apache.parquet" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = state.fileName || "export.parquet";
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+    });
+
+    // Drag & Drop anywhere on window
+    let dragDepth = 0;
+    window.addEventListener("dragenter", (e) => {
+      e.preventDefault();
+      dragDepth++;
+      els.dropOverlay.classList.add("active");
+    });
+    window.addEventListener("dragover", (e) => {
+      e.preventDefault();
+    });
+    window.addEventListener("dragleave", () => {
+      dragDepth = Math.max(0, dragDepth - 1);
+      if (dragDepth === 0) els.dropOverlay.classList.remove("active");
+    });
+    window.addEventListener("drop", async (e) => {
+      e.preventDefault();
+      dragDepth = 0;
+      els.dropOverlay.classList.remove("active");
+      const file = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+      if (!file) return;
+      const buf = await file.arrayBuffer();
+      loadParquetBytes(new Uint8Array(buf), file.name, null);
+    });
+
+    // Column projection quick actions
+    els.selectAllColsBtn.addEventListener("click", () => {
+      if (!state.inspect) return;
+      state.selectedCols = new Set(state.inspect.columns.map((c) => c.dotted_name));
+      runQuery();
+    });
+    els.selectMinimalColsBtn.addEventListener("click", () => {
+      if (!state.inspect) return;
+      state.selectedCols = new Set(state.inspect.columns.slice(0, 3).map((c) => c.dotted_name));
+      runQuery();
+    });
+
+    // Query bar controls
+    els.filterOp.addEventListener("change", () => {
+      const isNullOp = els.filterOp.value === "is_null" || els.filterOp.value === "is_not_null";
+      els.filterVal.disabled = isNullOp;
+      if (isNullOp) els.filterVal.value = "";
+    });
+
+    function submitFilterFromInputs() {
+      const col = els.filterCol.value;
+      const op = els.filterOp.value;
+      const value = els.filterVal.value;
+      if (op !== "is_null" && op !== "is_not_null" && value.trim() === "") {
+        state.predicate = null;
+      } else {
+        state.predicate = { col, op, value };
+      }
+      state.activePresetIndex = -1;
+      renderPresets();
+      runQuery();
+    }
+
+    els.runQueryBtn.addEventListener("click", submitFilterFromInputs);
+    els.filterVal.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") submitFilterFromInputs();
+    });
+
+    els.resetQueryBtn.addEventListener("click", () => {
+      if (!state.inspect) return;
+      state.predicate = null;
+      state.activePresetIndex = -1;
+      els.filterVal.value = "";
+      els.filterOp.value = ">=";
+      els.filterVal.disabled = false;
+      state.selectedCols = new Set(state.inspect.columns.map((c) => c.dotted_name));
+      renderPresets();
+      runQuery();
+    });
+
+    // Tabs
+    for (const btn of els.tabBtns) {
+      btn.addEventListener("click", () => {
+        const tab = btn.dataset.tab;
+        state.activeTab = tab;
+        for (const b of els.tabBtns) b.classList.toggle("active", b === btn);
+        els.panelTable.classList.toggle("active", tab === "table");
+        els.panelSchema.classList.toggle("active", tab === "schema");
+        els.panelCsv.classList.toggle("active", tab === "csv");
+      });
+    }
+
+    // CSV actions
+    els.copyCsvBtn.addEventListener("click", async () => {
+      const csv = state.queryResult ? state.queryResult.csv : "";
+      try {
+        await navigator.clipboard.writeText(csv);
+        const orig = els.copyCsvBtn.textContent;
+        els.copyCsvBtn.textContent = "Copied!";
+        setTimeout(() => { els.copyCsvBtn.textContent = orig; }, 1400);
+      } catch {
+        showError("Clipboard permission denied — select and copy from the CSV panel manually.");
+      }
+    });
+
+    els.downloadCsvBtn.addEventListener("click", () => {
+      if (!state.queryResult) return;
+      const blob = new Blob([state.queryResult.csv], { type: "text/csv;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = (state.fileName || "export").replace(/\.parquet$/i, "") + ".csv";
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+    });
+
+    // Bootstrap MoonBit compiled ES Module
+    async function bootstrap() {
+      if (window.location.protocol === "file:") {
+        els.fileProtocolBanner.classList.add("visible");
+      }
+      try {
+        const mod = await import("../_build/js/release/build/js_api/js_api.js");
+        state.api = mod;
+        loadDemo("telemetry");
+      } catch (err) {
+        if (window.location.protocol === "file:") {
+          els.fileProtocolBanner.classList.add("visible");
+        }
+        showError(
+          `Could not load MoonParquet ES module (../_build/js/release/build/js_api/js_api.js). ` +
+          `Ensure you ran "moon build --target js --release" and opened via an HTTP server (e.g. "npx serve ." or "python -m http.server 8080"). ` +
+          `Details: ${err instanceof Error ? err.message : String(err)}`
+        );
+      }
+    }
+
+    bootstrap();
+  </script>
+</body>
+</html>

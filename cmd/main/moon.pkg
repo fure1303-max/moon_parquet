@@ -1,5 +1,6 @@
-// import {
-//   "fure1303/moon_parquet" @lib,
-// }
+import {
+  "fure1303/moon_parquet" @pq,
+  "fure1303/moon_parquet/compression",
+}
 
 pkgtype(kind: "executable")

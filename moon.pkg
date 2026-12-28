@@ -1,1 +1,8 @@
-
+import {
+  "fure1303/moon_parquet/format",
+  "fure1303/moon_parquet/encoding",
+  "fure1303/moon_parquet/compression",
+  "moonbitlang/core/buffer",
+  "moonbitlang/core/debug",
+  "moonbitlang/core/encoding/utf8",
+}

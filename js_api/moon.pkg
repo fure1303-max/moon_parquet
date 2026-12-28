@@ -1,0 +1,14 @@
+import {
+  "fure1303/moon_parquet" @pq,
+  "fure1303/moon_parquet/format",
+  "fure1303/moon_parquet/compression",
+  "fure1303/moon_parquet/encoding",
+  "moonbitlang/core/encoding/utf8",
+  "moonbitlang/core/json",
+}
+
+pkgtype(kind: "foreign_library")
+
+options(
+  link: { "js": { "format": "esm" } },
+)

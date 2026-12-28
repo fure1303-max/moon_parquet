@@ -1,11 +1,181 @@
 // Generated file, DON'T EDIT IT
 package "fure1303/moon_parquet"
 
+import {
+  "fure1303/moon_parquet/compression",
+  "fure1303/moon_parquet/format",
+  "moonbitlang/core/debug",
+}
+
 // Values
+pub const VERSION : String = "0.1.0"
+
+pub fn can_prune_row_group(@format.RowGroup, @format.SchemaDescriptor, Predicate) -> Bool
+
+pub fn eval_predicate(Table, Int32, Predicate) -> Bool
+
+pub fn read_metadata(Bytes) -> (@format.FileMetaData, @format.SchemaDescriptor) raise ParquetError
+
+pub fn read_parquet(Bytes) -> Table raise ParquetError
+
+pub fn read_parquet_with_options(Bytes, ReadOptions) -> ReadResult raise ParquetError
+
+pub fn write_parquet(Table, config? : WriterConfig) -> Bytes raise ParquetError
 
 // Errors
+#derive(Eq, @debug.Debug)
+pub suberror ParquetError {
+  Format(String)
+  Encoding(String)
+  Compression(String)
+  SchemaMismatch(String)
+  ColumnNotFound(String)
+  InvalidArgument(String)
+  UnsupportedFeature(String)
+}
+pub fn ParquetError::to_string(Self) -> String
 
 // Types and methods
+#derive(Eq, @debug.Debug)
+pub(all) struct Column {
+  name : String
+  nullable : Bool
+  physical_type : @format.PhysicalType
+  logical_type : @format.LogicalType?
+  converted_type : @format.ConvertedType?
+  type_length : Int32?
+  data : ColumnData
+}
+pub fn Column::type_label(Self) -> String
+
+#derive(Eq, @debug.Debug)
+pub(all) enum ColumnData {
+  BoolCol(Array[Bool?])
+  Int32Col(Array[Int32?])
+  Int64Col(Array[Int64?])
+  FloatCol(Array[Float?])
+  DoubleCol(Array[Double?])
+  StringCol(Array[String?])
+  BinaryCol(Array[Bytes?])
+  FixedBinaryCol(Int32, Array[Bytes?])
+}
+pub fn ColumnData::length(Self) -> Int32
+pub fn ColumnData::null_count(Self) -> Int32
+pub fn ColumnData::value_at(Self, Int32) -> Value
+
+#derive(Eq, @debug.Debug)
+pub(all) enum ColumnEncoding {
+  Auto
+  Plain
+  Dictionary
+  DeltaBinaryPacked
+  DeltaLengthByteArray
+  DeltaByteArray
+  ByteStreamSplit
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum Predicate {
+  Eq(String, Value)
+  NotEq(String, Value)
+  Lt(String, Value)
+  Lte(String, Value)
+  Gt(String, Value)
+  Gte(String, Value)
+  Between(String, Value, Value)
+  In(String, Array[Value])
+  IsNull(String)
+  IsNotNull(String)
+  And(Predicate, Predicate)
+  Or(Predicate, Predicate)
+  Not(Predicate)
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct ReadOptions {
+  columns : Array[String]?
+  predicate : Predicate?
+  max_rows : Int32?
+}
+pub fn ReadOptions::default() -> Self
+
+#derive(Eq, @debug.Debug)
+pub(all) struct ReadResult {
+  table : Table
+  metadata : @format.FileMetaData
+  schema : @format.SchemaDescriptor
+  stats : ReadStats
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct ReadStats {
+  total_row_groups : Int32
+  row_groups_scanned : Int32
+  row_groups_pruned : Int32
+  total_columns : Int32
+  columns_projected : Int32
+  total_rows_in_file : Int64
+  rows_returned : Int32
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct Table {
+  columns : Array[Column]
+  num_rows : Int32
+}
+pub fn Table::column(Self, String) -> Column?
+pub fn Table::column_names(Self) -> Array[String]
+pub fn Table::describe(Self) -> String
+pub fn Table::filter(Self, Predicate) -> Self
+pub fn Table::num_columns(Self) -> Int32
+pub fn Table::num_rows(Self) -> Int32
+pub fn Table::pretty_table(Self, max_rows? : Int32) -> String
+pub fn Table::row(Self, Int32) -> Array[Value]
+pub fn Table::select(Self, Array[String]) -> Self raise ParquetError
+pub fn Table::slice(Self, Int32, Int32) -> Self
+pub fn Table::to_csv(Self) -> String
+pub fn Table::to_json(Self) -> String
+pub fn Table::value_at(Self, Int32, Int32) -> Value
+
+pub struct TableBuilder {
+  columns : Array[Column]
+}
+pub fn TableBuilder::add_binary(Self, String, Array[Bytes?], nullable? : Bool) -> Self
+pub fn TableBuilder::add_bool(Self, String, Array[Bool?], nullable? : Bool) -> Self
+pub fn TableBuilder::add_double(Self, String, Array[Double?], nullable? : Bool) -> Self
+pub fn TableBuilder::add_fixed_binary(Self, String, Int32, Array[Bytes?], nullable? : Bool) -> Self
+pub fn TableBuilder::add_float(Self, String, Array[Float?], nullable? : Bool) -> Self
+pub fn TableBuilder::add_int32(Self, String, Array[Int32?], nullable? : Bool) -> Self
+pub fn TableBuilder::add_int64(Self, String, Array[Int64?], nullable? : Bool) -> Self
+pub fn TableBuilder::add_string(Self, String, Array[String?], nullable? : Bool) -> Self
+pub fn TableBuilder::build(Self) -> Table raise ParquetError
+pub fn TableBuilder::new() -> Self
+
+#derive(Eq, @debug.Debug)
+pub(all) enum Value {
+  Null
+  Bool(Bool)
+  Int32(Int32)
+  Int64(Int64)
+  Float(Float)
+  Double(Double)
+  String(String)
+  Binary(Bytes)
+  FixedBinary(Bytes)
+}
+pub fn Value::to_display_string(Self) -> String
+
+#derive(Eq, @debug.Debug)
+pub(all) struct WriterConfig {
+  codec : @compression.Codec
+  encoding : ColumnEncoding
+  row_group_size : Int32
+  data_page_v2 : Bool
+  write_statistics : Bool
+  created_by : String
+  key_value_metadata : Array[@format.KeyValue]
+}
+pub fn WriterConfig::default() -> Self
 
 // Type aliases
 

@@ -1,3 +1,3 @@
-// Main package file for your library code.
-// Put public APIs and shared helpers here.
-// Keep blocks small and focused for easy refactors.
+///|
+/// Pure-MoonBit Apache Parquet reader, writer, and columnar query engine.
+pub const VERSION : String = "0.1.0"

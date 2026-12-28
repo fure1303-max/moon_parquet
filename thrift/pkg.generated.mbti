@@ -1,0 +1,112 @@
+// Generated file, DON'T EDIT IT
+package "fure1303/moon_parquet/thrift"
+
+import {
+  "moonbitlang/core/buffer",
+  "moonbitlang/core/debug",
+}
+
+// Values
+pub fn zigzag_decode_i32(UInt32) -> Int32
+
+pub fn zigzag_decode_i64(UInt64) -> Int64
+
+pub fn zigzag_encode_i32(Int32) -> UInt32
+
+pub fn zigzag_encode_i64(Int64) -> UInt64
+
+// Errors
+#derive(Eq, @debug.Debug)
+pub suberror ThriftError {
+  UnexpectedEof
+  InvalidCompactType(Byte)
+  VarintOverflow
+  NegativeLength(Int32)
+  InvalidUtf8(String)
+  DepthLimitExceeded
+  StackUnderflow
+}
+
+// Types and methods
+pub struct CompactReader {
+  data : Bytes
+  mut pos : Int32
+  mut last_field_id : Int32
+  field_id_stack : Array[Int32]
+}
+pub fn CompactReader::new(Bytes, offset? : Int32) -> Self
+pub fn CompactReader::pop_struct(Self) -> Unit raise ThriftError
+pub fn CompactReader::position(Self) -> Int32
+pub fn CompactReader::push_struct(Self) -> Unit
+pub fn CompactReader::read_bool(Self) -> Bool raise ThriftError
+pub fn CompactReader::read_byte(Self) -> Byte raise ThriftError
+pub fn CompactReader::read_bytes(Self) -> Bytes raise ThriftError
+pub fn CompactReader::read_double(Self) -> Double raise ThriftError
+pub fn CompactReader::read_field_header(Self) -> (CompactType, Int32)? raise ThriftError
+pub fn CompactReader::read_i16(Self) -> Int32 raise ThriftError
+pub fn CompactReader::read_i32(Self) -> Int32 raise ThriftError
+pub fn CompactReader::read_i64(Self) -> Int64 raise ThriftError
+pub fn CompactReader::read_list_header(Self) -> (CompactType, Int32) raise ThriftError
+pub fn CompactReader::read_map_header(Self) -> (CompactType, CompactType, Int32) raise ThriftError
+pub fn CompactReader::read_set_header(Self) -> (CompactType, Int32) raise ThriftError
+pub fn CompactReader::read_string(Self) -> String raise ThriftError
+pub fn CompactReader::read_uvarint32(Self) -> UInt32 raise ThriftError
+pub fn CompactReader::read_uvarint64(Self) -> UInt64 raise ThriftError
+pub fn CompactReader::read_zigzag32(Self) -> Int32 raise ThriftError
+pub fn CompactReader::read_zigzag64(Self) -> Int64 raise ThriftError
+pub fn CompactReader::remaining(Self) -> Int32
+pub fn CompactReader::skip(Self, CompactType) -> Unit raise ThriftError
+
+#derive(Eq, @debug.Debug)
+pub(all) enum CompactType {
+  Stop
+  BoolTrue
+  BoolFalse
+  Byte
+  I16
+  I32
+  I64
+  Double
+  Binary
+  List
+  Set
+  Map
+  Struct
+}
+pub fn CompactType::from_byte(Byte) -> Self raise ThriftError
+pub fn CompactType::to_byte(Self) -> Byte
+pub fn CompactType::to_int(Self) -> Int32
+
+pub struct CompactWriter {
+  buf : @buffer.Buffer
+  mut last_field_id : Int32
+  field_id_stack : Array[Int32]
+}
+pub fn CompactWriter::length(Self) -> Int32
+pub fn CompactWriter::new(capacity? : Int32) -> Self
+pub fn CompactWriter::pop_struct(Self) -> Unit raise ThriftError
+pub fn CompactWriter::push_struct(Self) -> Unit
+pub fn CompactWriter::to_bytes(Self) -> Bytes
+pub fn CompactWriter::write_bool(Self, Bool) -> Unit
+pub fn CompactWriter::write_bool_field(Self, Int32, Bool) -> Unit
+pub fn CompactWriter::write_byte(Self, Byte) -> Unit
+pub fn CompactWriter::write_bytes(Self, Bytes) -> Unit
+pub fn CompactWriter::write_bytesview(Self, BytesView) -> Unit
+pub fn CompactWriter::write_double(Self, Double) -> Unit
+pub fn CompactWriter::write_field_header(Self, CompactType, Int32) -> Unit
+pub fn CompactWriter::write_i16(Self, Int32) -> Unit
+pub fn CompactWriter::write_i32(Self, Int32) -> Unit
+pub fn CompactWriter::write_i64(Self, Int64) -> Unit
+pub fn CompactWriter::write_list_header(Self, CompactType, Int32) -> Unit
+pub fn CompactWriter::write_map_header(Self, CompactType, CompactType, Int32) -> Unit
+pub fn CompactWriter::write_set_header(Self, CompactType, Int32) -> Unit
+pub fn CompactWriter::write_string(Self, String) -> Unit
+pub fn CompactWriter::write_struct_stop(Self) -> Unit
+pub fn CompactWriter::write_uvarint32(Self, UInt32) -> Unit
+pub fn CompactWriter::write_uvarint64(Self, UInt64) -> Unit
+pub fn CompactWriter::write_zigzag32(Self, Int32) -> Unit
+pub fn CompactWriter::write_zigzag64(Self, Int64) -> Unit
+
+// Type aliases
+
+// Traits

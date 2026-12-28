@@ -1,0 +1,5 @@
+// import {
+//   "fure1303/moon_parquet" @lib,
+// }
+
+pkgtype(kind: "executable")

@@ -3,35 +3,38 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>MoonParquet Inspector — Pure MoonBit Offline Parquet Workbench</title>
+  <title>MoonParquet Workbench v0.2 — Pure MoonBit Offline Parquet v2 Studio</title>
   <style>
     :root {
-      --bg-canvas: #F7F8FA;
+      --bg-canvas: #F5F7FA;
       --bg-surface: #FFFFFF;
-      --bg-subtle: #F2F4F8;
-      --bg-hover: #EEF2F7;
-      --border: #E2E6EE;
-      --border-strong: #CBD5E1;
-      --text-primary: #111827;
-      --text-secondary: #5B6474;
-      --text-muted: #848D9F;
+      --bg-subtle: #F0F3F8;
+      --bg-hover: #EBF0F7;
+      --border: #E1E6EF;
+      --border-strong: #CBD4E1;
+      --text-primary: #0F172A;
+      --text-secondary: #475569;
+      --text-muted: #7C889B;
       --accent: #1D4ED8;
       --accent-hover: #1E40AF;
       --accent-soft: #EFF6FF;
       --accent-border: #BFDBFE;
-      --emerald: #059669;
+      --teal: #0F766E;
+      --teal-soft: #F0FDFA;
+      --teal-border: #99F6E4;
+      --emerald: #047857;
       --emerald-soft: #ECFDF5;
       --emerald-border: #A7F3D0;
-      --amber: #D97706;
+      --amber: #B45309;
       --amber-soft: #FFFBEB;
       --amber-border: #FDE68A;
-      --danger: #DC2626;
+      --danger: #B91C1C;
       --danger-soft: #FEF2F2;
       --danger-border: #FECACA;
       --radius-sm: 6px;
       --radius-md: 8px;
       --radius-lg: 10px;
-      --shadow-xs: 0 1px 2px rgba(17, 24, 39, 0.04);
+      --shadow-xs: 0 1px 2px rgba(15, 23, 42, 0.04);
       --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
       --font-mono: ui-monospace, "Cascadia Code", "SFMono-Regular", Menlo, Consolas, monospace;
     }
@@ -43,7 +46,7 @@
     html, body {
       margin: 0;
       padding: 0;
-      height: 100%;
+      min-height: 100%;
       background: var(--bg-canvas);
       color: var(--text-primary);
       font-family: var(--font-sans);
@@ -57,11 +60,6 @@
       font-variant-numeric: tabular-nums;
     }
 
-    .tnum {
-      font-variant-numeric: tabular-nums;
-    }
-
-    /* App Shell */
     .app-shell {
       display: flex;
       flex-direction: column;
@@ -70,7 +68,7 @@
       margin: 0 auto;
     }
 
-    /* Top Header */
+    /* Topbar */
     .topbar {
       position: sticky;
       top: 0;
@@ -78,7 +76,7 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 16px;
+      gap: 14px;
       padding: 0 20px;
       height: 54px;
       background: var(--bg-surface);
@@ -96,7 +94,7 @@
       width: 28px;
       height: 28px;
       border-radius: 7px;
-      background: var(--accent);
+      background: #0F172A;
       display: inline-flex;
       align-items: center;
       justify-content: center;
@@ -109,6 +107,20 @@
       font-weight: 700;
       letter-spacing: -0.02em;
       color: var(--text-primary);
+      white-space: nowrap;
+    }
+
+    .brand-version {
+      display: inline-flex;
+      align-items: center;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: var(--accent-soft);
+      border: 1px solid var(--accent-border);
+      color: var(--accent);
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 700;
       white-space: nowrap;
     }
 
@@ -128,7 +140,7 @@
     .topbar-controls {
       display: flex;
       align-items: center;
-      gap: 10px;
+      gap: 8px;
       flex-wrap: wrap;
     }
 
@@ -150,7 +162,7 @@
       font-family: var(--font-sans);
       font-size: 12px;
       font-weight: 600;
-      padding: 5px 11px;
+      padding: 5px 10px;
       border-radius: 6px;
       cursor: pointer;
       transition: background 0.12s ease, color 0.12s ease;
@@ -159,7 +171,7 @@
 
     .demo-pill:hover {
       color: var(--text-primary);
-      background: rgba(255, 255, 255, 0.6);
+      background: rgba(255, 255, 255, 0.7);
     }
 
     .demo-pill.active {
@@ -193,7 +205,7 @@
     }
 
     .btn:disabled {
-      opacity: 0.48;
+      opacity: 0.45;
       cursor: not-allowed;
     }
 
@@ -220,61 +232,28 @@
       align-items: flex-start;
       justify-content: space-between;
       gap: 12px;
-      margin: 12px 20px 0;
-      padding: 10px 14px;
+      margin: 10px 20px 0;
+      padding: 9px 14px;
       border-radius: var(--radius-md);
       font-size: 12.5px;
     }
 
-    .banner.visible {
-      display: flex;
-    }
+    .banner.visible { display: flex; }
+    .banner-warn { background: var(--amber-soft); border: 1px solid var(--amber-border); color: #92400E; }
+    .banner-error { background: var(--danger-soft); border: 1px solid var(--danger-border); color: #991B1B; }
+    .banner code { font-family: var(--font-mono); font-size: 11.5px; background: rgba(15, 23, 42, 0.06); padding: 1px 5px; border-radius: 4px; }
+    .banner-close { background: transparent; border: none; color: inherit; cursor: pointer; font-size: 16px; line-height: 1; padding: 0 4px; opacity: 0.7; }
 
-    .banner-warn {
-      background: var(--amber-soft);
-      border: 1px solid var(--amber-border);
-      color: #92400E;
-    }
-
-    .banner-error {
-      background: var(--danger-soft);
-      border: 1px solid var(--danger-border);
-      color: #991B1B;
-    }
-
-    .banner code {
-      font-family: var(--font-mono);
-      font-size: 11.5px;
-      background: rgba(17, 24, 39, 0.06);
-      padding: 1px 5px;
-      border-radius: 4px;
-    }
-
-    .banner-close {
-      background: transparent;
-      border: none;
-      color: inherit;
-      cursor: pointer;
-      font-size: 16px;
-      line-height: 1;
-      padding: 0 4px;
-      opacity: 0.7;
-    }
-
-    .banner-close:hover {
-      opacity: 1;
-    }
-
-    /* Main Content Container */
+    /* Main Content */
     .content {
       display: flex;
       flex-direction: column;
       gap: 12px;
-      padding: 14px 20px 20px;
+      padding: 12px 20px 20px;
       flex: 1;
     }
 
-    /* KPI Metric Strip */
+    /* KPI Strip */
     .kpi-grid {
       display: grid;
       grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -285,7 +264,7 @@
       background: var(--bg-surface);
       border: 1px solid var(--border);
       border-radius: var(--radius-lg);
-      padding: 11px 14px;
+      padding: 10px 14px;
       box-shadow: var(--shadow-xs);
       display: flex;
       flex-direction: column;
@@ -301,10 +280,10 @@
     }
 
     .kpi-label {
-      font-size: 11px;
-      font-weight: 600;
+      font-size: 10.5px;
+      font-weight: 700;
       text-transform: uppercase;
-      letter-spacing: 0.04em;
+      letter-spacing: 0.05em;
       color: var(--text-secondary);
     }
 
@@ -318,7 +297,7 @@
     .kpi-value {
       font-family: var(--font-mono);
       font-variant-numeric: tabular-nums;
-      font-size: 20px;
+      font-size: 18px;
       font-weight: 700;
       letter-spacing: -0.02em;
       color: var(--text-primary);
@@ -334,7 +313,7 @@
       text-overflow: ellipsis;
     }
 
-    /* Pills & Badges */
+    /* Pills */
     .pill {
       display: inline-flex;
       align-items: center;
@@ -349,39 +328,67 @@
       white-space: nowrap;
     }
 
-    .pill-neutral {
-      background: var(--bg-subtle);
-      border: 1px solid var(--border);
-      color: var(--text-secondary);
-    }
+    .pill-neutral { background: var(--bg-subtle); border: 1px solid var(--border); color: var(--text-secondary); }
+    .pill-accent { background: var(--accent-soft); border: 1px solid var(--accent-border); color: var(--accent); }
+    .pill-teal { background: var(--teal-soft); border: 1px solid var(--teal-border); color: var(--teal); }
+    .pill-emerald { background: var(--emerald-soft); border: 1px solid var(--emerald-border); color: var(--emerald); }
+    .pill-amber { background: var(--amber-soft); border: 1px solid var(--amber-border); color: var(--amber); }
 
-    .pill-accent {
-      background: var(--accent-soft);
-      border: 1px solid var(--accent-border);
-      color: var(--accent);
-    }
-
-    .pill-emerald {
-      background: var(--emerald-soft);
-      border: 1px solid var(--emerald-border);
-      color: var(--emerald);
-    }
-
-    .pill-amber {
-      background: var(--amber-soft);
-      border: 1px solid var(--amber-border);
-      color: var(--amber);
-    }
-
-    /* Workbench Split */
-    .workbench {
-      display: grid;
-      grid-template-columns: 356px minmax(0, 1fr);
+    /* Primary Studio Navigation Bar */
+    .studio-nav {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
       gap: 12px;
-      align-items: start;
-      flex: 1;
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 0 14px;
+      height: 44px;
+      box-shadow: var(--shadow-xs);
     }
 
+    .nav-tabs {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      height: 100%;
+    }
+
+    .nav-tab {
+      appearance: none;
+      position: relative;
+      height: 100%;
+      padding: 0 13px;
+      border: none;
+      background: transparent;
+      color: var(--text-secondary);
+      font-family: var(--font-sans);
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+    }
+
+    .nav-tab:hover { color: var(--text-primary); }
+    .nav-tab.active { color: var(--accent); }
+    .nav-tab.active::after {
+      content: "";
+      position: absolute;
+      left: 6px;
+      right: 6px;
+      bottom: 0;
+      height: 2.5px;
+      background: var(--accent);
+      border-radius: 2px 2px 0 0;
+    }
+
+    .studio-panel { display: none; }
+    .studio-panel.active { display: block; }
+
+    /* Cards & Layouts */
     .card {
       background: var(--bg-surface);
       border: 1px solid var(--border);
@@ -422,20 +429,38 @@
       font-weight: 600;
       cursor: pointer;
     }
+    .link-btn:hover { text-decoration: underline; }
 
-    .link-btn:hover {
-      text-decoration: underline;
+    .workbench-split {
+      display: grid;
+      grid-template-columns: 372px minmax(0, 1fr);
+      gap: 12px;
+      align-items: start;
     }
 
-    /* Left Rail */
+    .two-col-split {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      gap: 12px;
+      align-items: start;
+    }
+
     .left-rail {
       display: flex;
       flex-direction: column;
       gap: 12px;
     }
 
+    .main-pane {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      min-width: 0;
+    }
+
+    /* Schema Selector */
     .schema-list {
-      max-height: 255px;
+      max-height: 215px;
       overflow-y: auto;
       padding: 6px;
       display: flex;
@@ -448,20 +473,13 @@
       align-items: center;
       justify-content: space-between;
       gap: 8px;
-      padding: 5px 7px;
+      padding: 4px 7px;
       border-radius: var(--radius-sm);
       cursor: pointer;
-      transition: background 0.1s ease;
       user-select: none;
     }
-
-    .schema-item:hover {
-      background: var(--bg-hover);
-    }
-
-    .schema-item.unchecked {
-      opacity: 0.55;
-    }
+    .schema-item:hover { background: var(--bg-hover); }
+    .schema-item.unchecked { opacity: 0.52; }
 
     .schema-item-left {
       display: flex;
@@ -481,7 +499,7 @@
 
     .schema-col-name {
       font-family: var(--font-mono);
-      font-size: 12px;
+      font-size: 11.5px;
       font-weight: 600;
       color: var(--text-primary);
       overflow: hidden;
@@ -507,20 +525,15 @@
       border: 1px solid var(--border);
     }
 
-    .null-tag {
-      font-family: var(--font-mono);
-      font-size: 9.5px;
-      font-weight: 600;
-      padding: 1px 4px;
-      border-radius: 4px;
-      color: var(--text-muted);
-      background: transparent;
-      border: 1px dashed var(--border-strong);
+    .type-tag-logical {
+      background: var(--accent-soft);
+      color: var(--accent);
+      border-color: var(--accent-border);
     }
 
-    /* Row Group Inspector */
+    /* Row Group Cards */
     .rg-list {
-      max-height: 440px;
+      max-height: 410px;
       overflow-y: auto;
       padding: 8px;
       display: flex;
@@ -530,32 +543,38 @@
 
     .rg-card {
       border: 1px solid var(--border);
-      border-left: 3px solid var(--emerald);
+      border-left: 3.5px solid var(--emerald);
       border-radius: var(--radius-md);
       background: var(--bg-surface);
       padding: 8px 10px;
-      transition: border-color 0.15s ease, opacity 0.15s ease, background 0.15s ease;
     }
 
-    .rg-card.pruned {
+    .rg-card.pruned-stats {
       border-color: var(--amber-border);
-      border-left: 3px solid var(--amber);
+      border-left: 3.5px solid var(--amber);
       background: #FFFDF7;
-      opacity: 0.78;
+      opacity: 0.84;
+    }
+
+    .rg-card.pruned-bloom {
+      border-color: var(--teal-border);
+      border-left: 3.5px solid var(--teal);
+      background: #F4FDFB;
+      opacity: 0.90;
     }
 
     .rg-top {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 8px;
-      margin-bottom: 6px;
+      gap: 6px;
+      margin-bottom: 5px;
     }
 
     .rg-id-wrap {
       display: flex;
       align-items: center;
-      gap: 7px;
+      gap: 6px;
       min-width: 0;
     }
 
@@ -566,15 +585,15 @@
       color: var(--text-primary);
     }
 
-    .rg-card.pruned .rg-id {
+    .rg-card.pruned-stats .rg-id,
+    .rg-card.pruned-bloom .rg-id {
       text-decoration: line-through;
       color: var(--text-secondary);
     }
 
     .rg-meta {
       font-family: var(--font-mono);
-      font-variant-numeric: tabular-nums;
-      font-size: 11px;
+      font-size: 10.5px;
       color: var(--text-secondary);
     }
 
@@ -582,82 +601,57 @@
       width: 100%;
       border-collapse: collapse;
       font-family: var(--font-mono);
-      font-variant-numeric: tabular-nums;
       font-size: 10.5px;
     }
+    .rg-stats-table tr { border-top: 1px solid #F1F4F9; }
+    .rg-stats-table tr.active-filter-col { background: var(--accent-soft); }
+    .rg-stats-table tr.active-filter-col td:first-child { color: var(--accent); font-weight: 700; }
+    .rg-stats-table td { padding: 2.5px 4px; vertical-align: middle; }
+    .rg-stat-col { color: var(--text-secondary); font-weight: 600; max-width: 96px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .rg-stat-range { color: var(--text-primary); max-width: 155px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .rg-stat-badges { text-align: right; white-space: nowrap; }
 
-    .rg-stats-table tr {
-      border-top: 1px solid #F1F4F9;
-    }
-
-    .rg-stats-table tr.active-filter-col {
-      background: var(--accent-soft);
-    }
-
-    .rg-stats-table tr.active-filter-col td:first-child {
-      color: var(--accent);
+    .mini-badge {
+      display: inline-block;
+      font-family: var(--font-mono);
+      font-size: 9px;
       font-weight: 700;
+      padding: 0 4px;
+      border-radius: 3px;
+      margin-left: 2px;
+    }
+    .mini-bf { background: var(--teal-soft); color: var(--teal); border: 1px solid var(--teal-border); }
+    .mini-pi { background: var(--accent-soft); color: var(--accent); border: 1px solid var(--accent-border); }
+
+    .rg-reason-note {
+      margin-top: 5px;
+      font-size: 10.5px;
+      font-family: var(--font-mono);
     }
 
-    .rg-stats-table td {
-      padding: 2.5px 4px;
-      vertical-align: middle;
-    }
-
-    .rg-stat-col {
-      color: var(--text-secondary);
-      font-weight: 600;
-      max-width: 96px;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      white-space: nowrap;
-    }
-
-    .rg-stat-range {
-      color: var(--text-primary);
-      max-width: 155px;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      white-space: nowrap;
-    }
-
-    .rg-stat-nulls {
-      color: var(--text-muted);
-      text-align: right;
-      white-space: nowrap;
-    }
-
-    /* Main Workspace */
-    .main-pane {
-      display: flex;
-      flex-direction: column;
-      gap: 12px;
-      min-width: 0;
-    }
-
-    /* Query Bar */
+    /* Query Controls */
     .query-card {
-      padding: 11px 14px;
+      padding: 10px 14px;
       display: flex;
       flex-direction: column;
-      gap: 9px;
+      gap: 8px;
     }
 
     .query-row {
       display: flex;
       align-items: center;
-      gap: 8px;
+      gap: 7px;
       flex-wrap: wrap;
     }
 
-    .where-label {
+    .clause-label {
       font-family: var(--font-mono);
-      font-size: 11px;
+      font-size: 10.5px;
       font-weight: 700;
       color: var(--accent);
       background: var(--accent-soft);
       border: 1px solid var(--accent-border);
-      padding: 4px 8px;
+      padding: 4px 7px;
       border-radius: var(--radius-sm);
       letter-spacing: 0.04em;
     }
@@ -672,33 +666,15 @@
       font-family: var(--font-mono);
       font-size: 12px;
       outline: none;
-      transition: border-color 0.12s ease, box-shadow 0.12s ease;
     }
-
     .input:focus, .select:focus {
       border-color: var(--accent);
-      box-shadow: 0 0 0 2px rgba(29, 78, 216, 0.14);
+      box-shadow: 0 0 0 2px rgba(29, 78, 216, 0.12);
     }
-
-    .select-col {
-      min-width: 155px;
-    }
-
-    .select-op {
-      min-width: 108px;
-    }
-
-    .input-val {
-      flex: 1;
-      min-width: 150px;
-      max-width: 280px;
-    }
-
-    .input:disabled {
-      background: var(--bg-subtle);
-      color: var(--text-muted);
-      cursor: not-allowed;
-    }
+    .input:disabled { background: var(--bg-subtle); color: var(--text-muted); cursor: not-allowed; }
+    .select-col { min-width: 145px; }
+    .select-op { min-width: 96px; }
+    .input-val { flex: 1; min-width: 130px; max-width: 220px; }
 
     .preset-row {
       display: flex;
@@ -706,7 +682,6 @@
       justify-content: space-between;
       gap: 10px;
       flex-wrap: wrap;
-      padding-top: 2px;
     }
 
     .preset-group {
@@ -736,96 +711,24 @@
       font-size: 11px;
       font-weight: 500;
       cursor: pointer;
-      transition: all 0.12s ease;
     }
-
-    .preset-chip:hover {
-      border-color: var(--accent);
-      background: var(--accent-soft);
-      color: var(--accent);
-    }
-
-    .preset-chip.active {
-      border-color: var(--accent);
-      background: var(--accent);
-      color: #FFFFFF;
-    }
+    .preset-chip:hover { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); }
+    .preset-chip.active { border-color: var(--accent); background: var(--accent); color: #FFFFFF; }
+    .preset-chip-bloom { border-color: var(--teal-border); background: var(--teal-soft); color: var(--teal); font-weight: 600; }
+    .preset-chip-bloom:hover { border-color: var(--teal); background: #CCFBF1; color: var(--teal); }
+    .preset-chip-bloom.active { border-color: var(--teal); background: var(--teal); color: #FFFFFF; }
 
     .query-status-text {
       font-family: var(--font-mono);
-      font-variant-numeric: tabular-nums;
-      font-size: 11.5px;
+      font-size: 11px;
       color: var(--text-secondary);
     }
 
-    /* Tabbed Output Panel */
-    .tabs-header {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-      padding: 0 13px;
-      height: 40px;
-      border-bottom: 1px solid var(--border);
-      background: #FAFBFD;
-    }
-
-    .tab-buttons {
-      display: flex;
-      align-items: center;
-      gap: 4px;
-      height: 100%;
-    }
-
-    .tab-btn {
-      appearance: none;
-      position: relative;
-      height: 100%;
-      padding: 0 12px;
-      border: none;
-      background: transparent;
-      color: var(--text-secondary);
-      font-family: var(--font-sans);
-      font-size: 12px;
-      font-weight: 600;
-      cursor: pointer;
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-    }
-
-    .tab-btn:hover {
-      color: var(--text-primary);
-    }
-
-    .tab-btn.active {
-      color: var(--accent);
-    }
-
-    .tab-btn.active::after {
-      content: "";
-      position: absolute;
-      left: 6px;
-      right: 6px;
-      bottom: 0;
-      height: 2px;
-      background: var(--accent);
-      border-radius: 2px 2px 0 0;
-    }
-
-    .tab-panel {
-      display: none;
-    }
-
-    .tab-panel.active {
-      display: block;
-    }
-
-    /* Data Table */
+    /* Data Tables */
     .table-wrap {
       overflow: auto;
-      max-height: 556px;
-      min-height: 360px;
+      max-height: 495px;
+      min-height: 300px;
     }
 
     .data-table {
@@ -834,7 +737,7 @@
       border-spacing: 0;
       font-family: var(--font-mono);
       font-variant-numeric: tabular-nums;
-      font-size: 12px;
+      font-size: 11.5px;
     }
 
     .data-table thead th {
@@ -846,154 +749,145 @@
       font-weight: 700;
       font-size: 11px;
       text-align: left;
-      padding: 8px 11px;
+      padding: 7px 10px;
       border-bottom: 1px solid var(--border-strong);
       border-right: 1px solid var(--border);
       white-space: nowrap;
     }
-
-    .data-table thead th.cell-num {
-      text-align: right;
-    }
-
-    .data-table thead th:last-child {
-      border-right: none;
-    }
-
-    .th-type {
-      display: block;
-      font-size: 9.5px;
-      font-weight: 500;
-      color: var(--text-muted);
-      margin-top: 1px;
-    }
+    .data-table thead th.cell-num { text-align: right; }
+    .data-table thead th:last-child { border-right: none; }
+    .th-type { display: block; font-size: 9.5px; font-weight: 500; color: var(--text-muted); margin-top: 1px; }
 
     .data-table tbody td {
-      padding: 6px 11px;
+      padding: 5.5px 10px;
       border-bottom: 1px solid #EEF1F6;
       border-right: 1px solid #F3F5F9;
       color: var(--text-primary);
       white-space: nowrap;
-      max-width: 280px;
+      max-width: 260px;
       overflow: hidden;
       text-overflow: ellipsis;
     }
+    .data-table tbody td:last-child { border-right: none; }
+    .data-table tbody tr:hover td { background: #F8FAFC; }
 
-    .data-table tbody td:last-child {
-      border-right: none;
-    }
-
-    .data-table tbody tr:hover td {
-      background: #F8FAFC;
-    }
-
-    .col-rownum {
-      width: 48px;
-      text-align: right !important;
-      color: var(--text-muted) !important;
-      background: #FAFBFD;
-      user-select: none;
-    }
-
-    .cell-num {
-      text-align: right;
-    }
-
-    .cell-null {
-      display: inline-block;
-      padding: 0 5px;
-      border-radius: 4px;
-      background: var(--bg-subtle);
-      border: 1px solid var(--border);
-      color: var(--text-muted);
-      font-size: 10px;
-      font-weight: 600;
-      letter-spacing: 0.03em;
-    }
-
-    .cell-bool-true {
-      color: var(--emerald);
-      font-weight: 600;
-    }
-
-    .cell-bool-false {
-      color: var(--text-secondary);
-    }
-
-    .cell-bin {
-      color: #475569;
-    }
+    .col-rownum { width: 44px; text-align: right !important; color: var(--text-muted) !important; background: #FAFBFD; user-select: none; }
+    .cell-num { text-align: right; }
+    .cell-null { display: inline-block; padding: 0 5px; border-radius: 4px; background: var(--bg-subtle); border: 1px solid var(--border); color: var(--text-muted); font-size: 10px; font-weight: 600; }
+    .cell-bool-true { color: var(--emerald); font-weight: 600; }
+    .cell-bool-false { color: var(--text-secondary); }
+    .cell-bin { color: #475569; }
+    .cell-logical { color: var(--accent); font-weight: 500; }
 
     .empty-state {
-      padding: 56px 24px;
+      padding: 44px 24px;
       text-align: center;
       color: var(--text-secondary);
     }
+    .empty-state-title { font-size: 14px; font-weight: 700; color: var(--text-primary); margin-bottom: 4px; }
 
-    .empty-state-title {
-      font-size: 14px;
-      font-weight: 700;
-      color: var(--text-primary);
-      margin-bottom: 4px;
-    }
-
-    /* Schema Tree & CSV Panels */
+    /* Code & JSON Inspector */
     .meta-strip {
       display: flex;
       flex-wrap: wrap;
       gap: 10px;
-      padding: 10px 14px;
+      padding: 9px 14px;
       border-bottom: 1px solid var(--border);
       background: #FAFBFD;
       font-size: 12px;
     }
 
-    .meta-kv {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-    }
-
-    .meta-k {
-      color: var(--text-secondary);
-      font-weight: 600;
-    }
-
-    .meta-v {
-      font-family: var(--font-mono);
-      color: var(--text-primary);
-      background: var(--bg-surface);
-      border: 1px solid var(--border);
-      padding: 1px 7px;
-      border-radius: 4px;
-      font-size: 11.5px;
-    }
+    .meta-kv { display: inline-flex; align-items: center; gap: 6px; }
+    .meta-k { color: var(--text-secondary); font-weight: 600; }
+    .meta-v { font-family: var(--font-mono); color: var(--text-primary); background: var(--bg-surface); border: 1px solid var(--border); padding: 1px 7px; border-radius: 4px; font-size: 11.5px; }
 
     .code-pre {
       margin: 0;
-      padding: 14px;
+      padding: 13px 14px;
       font-family: var(--font-mono);
       font-variant-numeric: tabular-nums;
-      font-size: 12px;
+      font-size: 11.5px;
       line-height: 1.55;
       color: var(--text-primary);
       background: var(--bg-surface);
       overflow: auto;
-      max-height: 500px;
+      max-height: 460px;
       white-space: pre;
     }
 
-    .csv-toolbar {
+    .nested-cards {
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      max-height: 520px;
+      overflow-y: auto;
+    }
+
+    .nested-record {
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      background: #FAFBFD;
+      padding: 8px 11px;
+    }
+
+    .nested-record-hdr {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 10px;
-      padding: 9px 14px;
-      border-bottom: 1px solid var(--border);
-      background: #FAFBFD;
+      margin-bottom: 5px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--accent);
     }
 
-    /* Drag & Drop Overlay */
+    .nested-json-pre {
+      margin: 0;
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      line-height: 1.48;
+      color: var(--text-primary);
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+
+    /* GroupBy & Codec Benchmark Charts */
+    .chart-box {
+      padding: 14px 16px;
+      min-height: 280px;
+    }
+
+    .bar-track {
+      fill: #EEF2F7;
+    }
+
+    .bar-fill {
+      fill: #1D4ED8;
+    }
+
+    .bar-fill-teal {
+      fill: #0F766E;
+    }
+
+    .bar-fill-emerald {
+      fill: #047857;
+    }
+
+    .bar-label {
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      fill: #0F172A;
+      font-weight: 600;
+    }
+
+    .bar-val {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      fill: #475569;
+    }
+
+    /* Drop Overlay */
     .drop-overlay {
       position: fixed;
       inset: 0;
@@ -1005,50 +899,29 @@
       backdrop-filter: blur(2px);
       padding: 24px;
     }
-
-    .drop-overlay.active {
-      display: flex;
-    }
-
+    .drop-overlay.active { display: flex; }
     .drop-box {
       background: var(--bg-surface);
       border: 2px dashed var(--accent);
       border-radius: 14px;
       padding: 36px 56px;
       text-align: center;
-      box-shadow: 0 12px 32px rgba(17, 24, 39, 0.12);
+      box-shadow: 0 12px 32px rgba(15, 23, 42, 0.12);
     }
+    .drop-box h2 { margin: 0 0 6px; font-size: 17px; color: var(--accent); }
+    .drop-box p { margin: 0; color: var(--text-secondary); font-size: 13px; }
 
-    .drop-box h2 {
-      margin: 0 0 6px;
-      font-size: 17px;
-      color: var(--accent);
-    }
-
-    .drop-box p {
-      margin: 0;
-      color: var(--text-secondary);
-      font-size: 13px;
-    }
-
-    @media (max-width: 1120px) {
-      .kpi-grid {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-      }
-      .workbench {
-        grid-template-columns: 1fr;
-      }
-      .schema-list, .rg-list {
-        max-height: 280px;
-      }
+    @media (max-width: 1140px) {
+      .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .workbench-split, .two-col-split { grid-template-columns: 1fr; }
     }
   </style>
 </head>
 <body>
   <div class="drop-overlay" id="dropOverlay">
     <div class="drop-box">
-      <h2>Drop .parquet file to inspect locally</h2>
-      <p>Decoded 100% offline in your browser by MoonParquet (MoonBit Wasm/JS engine).</p>
+      <h2>Drop any .parquet file to inspect locally</h2>
+      <p>Decoded 100% offline in your browser by MoonParquet v0.2 (Zstd, LZ4_RAW, Bloom Filters, Page Index &amp; Dremel).</p>
     </div>
   </div>
 
@@ -1057,44 +930,34 @@
       <div class="brand">
         <span class="brand-mark" aria-hidden="true">
           <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
-            <rect x="1.5" y="2" width="3.5" height="12" rx="1" fill="currentColor" opacity="0.95"/>
-            <rect x="6.25" y="4.5" width="3.5" height="9.5" rx="1" fill="currentColor" opacity="0.75"/>
-            <rect x="11" y="1.5" width="3.5" height="12.5" rx="1" fill="currentColor" opacity="0.55"/>
+            <rect x="1.5" y="2" width="3.5" height="12" rx="1" fill="#60A5FA"/>
+            <rect x="6.25" y="4.5" width="3.5" height="9.5" rx="1" fill="#34D399"/>
+            <rect x="11" y="1.5" width="3.5" height="12.5" rx="1" fill="#FFFFFF"/>
           </svg>
         </span>
-        <span class="brand-title">MoonParquet Inspector</span>
-        <span class="brand-badge">Pure MoonBit · Zero-Dep · Wasm/JS</span>
+        <span class="brand-title">MoonParquet Workbench</span>
+        <span class="brand-version">v0.2.0</span>
+        <span class="brand-badge">Pure MoonBit · Zero-Dep · Offline</span>
       </div>
 
       <div class="topbar-controls">
         <div class="demo-group" role="group" aria-label="Built-in demo datasets">
-          <button class="demo-pill active" data-demo="telemetry" id="demoTelemetry">Telemetry</button>
-          <button class="demo-pill" data-demo="ecommerce" id="demoEcommerce">E-Commerce</button>
-          <button class="demo-pill" data-demo="quant_ticks" id="demoQuantTicks">Quant Ticks</button>
+          <button class="demo-pill active" data-demo="analytics" id="demoAnalytics">Analytics (Zstd+Bloom)</button>
+          <button class="demo-pill" data-demo="nested_orders" id="demoNested">Nested Dremel</button>
+          <button class="demo-pill" data-demo="telemetry" id="demoTelemetry">Telemetry (Snappy)</button>
+          <button class="demo-pill" data-demo="quant_ticks" id="demoQuant">Quant (LZ4_RAW)</button>
         </div>
 
         <input type="file" id="fileInput" accept=".parquet,application/octet-stream" hidden />
-        <button class="btn" id="openFileBtn" title="Open a local .parquet file (or drag &amp; drop anywhere)">
-          <svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6">
-            <path d="M2 12.5V4a1 1 0 0 1 1-1h3.5l1.5 1.5H13a1 1 0 0 1 1 1v7a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1Z"/>
-          </svg>
-          Open .parquet
-        </button>
-
-        <button class="btn" id="downloadBtn" disabled title="Download active Parquet binary">
-          <svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6">
-            <path d="M8 2.5v8m0 0-3-3m3 3 3-3M2.5 13h11"/>
-          </svg>
-          Download .parquet
-        </button>
+        <button class="btn" id="openFileBtn" title="Open a local .parquet file (or drag &amp; drop anywhere)">Open .parquet</button>
+        <button class="btn" id="downloadBtn" disabled title="Download active Parquet binary">Download .parquet</button>
       </div>
     </header>
 
     <div class="banner banner-warn" id="fileProtocolBanner" role="alert">
       <div>
         <strong>Local HTTP server required for ES Module loading:</strong>
-        Browsers block ES module imports over <code>file://</code>. Run <code>npx serve .</code> or
-        <code>python -m http.server 8080</code> from the repository root, then open
+        Run <code>python -m http.server 8080</code> from the repository root, then open
         <code>http://localhost:8080/web/index.html</code>.
       </div>
       <button class="banner-close" id="closeProtocolBanner" aria-label="Dismiss">&times;</button>
@@ -1106,22 +969,23 @@
     </div>
 
     <main class="content">
-      <!-- KPI Metric Strip -->
+      <!-- KPI Strip -->
       <section class="kpi-grid" aria-label="File and query metrics">
         <div class="kpi-card">
           <div class="kpi-header">
-            <span class="kpi-label">Rows &amp; Row Groups</span>
+            <span class="kpi-label">Rows &amp; Indexes</span>
             <span class="pill pill-neutral" id="kpiFileLabel">—</span>
           </div>
           <div class="kpi-main">
             <span class="kpi-value" id="kpiRows">—</span>
+            <span class="pill pill-teal" id="kpiIndexBadge" style="display:none;">Bloom + PageIdx</span>
           </div>
-          <div class="kpi-sub" id="kpiRowGroupsSub">Loading MoonParquet engine…</div>
+          <div class="kpi-sub" id="kpiRowGroupsSub">Loading MoonParquet v0.2 engine…</div>
         </div>
 
         <div class="kpi-card">
           <div class="kpi-header">
-            <span class="kpi-label">File Size &amp; Compression</span>
+            <span class="kpi-label">File Size &amp; Codec</span>
             <span class="pill pill-accent" id="kpiCodecBadge">—</span>
           </div>
           <div class="kpi-main">
@@ -1139,13 +1003,13 @@
           <div class="kpi-main">
             <span class="kpi-value" id="kpiCols">—</span>
           </div>
-          <div class="kpi-sub" id="kpiNullSub">—</div>
+          <div class="kpi-sub" id="kpiSchemaSub">—</div>
         </div>
 
         <div class="kpi-card">
           <div class="kpi-header">
-            <span class="kpi-label">Query Pushdown Efficiency</span>
-            <span class="pill pill-neutral" id="kpiLatencyBadge">— ms</span>
+            <span class="kpi-label">Pruning &amp; Page Skip</span>
+            <span class="pill pill-emerald" id="kpiLatencyBadge">— ms</span>
           </div>
           <div class="kpi-main">
             <span class="kpi-value" id="kpiPruned">—</span>
@@ -1154,106 +1018,231 @@
         </div>
       </section>
 
-      <!-- Main Split Workbench -->
-      <section class="workbench">
-        <!-- Left Rail -->
-        <aside class="left-rail">
-          <!-- Schema & Column Projection -->
-          <div class="card">
-            <div class="card-header">
-              <span class="card-title">Schema &amp; Column Projection</span>
-              <div class="card-actions">
-                <button class="link-btn" id="selectAllColsBtn">All</button>
-                <span style="color: var(--border-strong);">|</span>
-                <button class="link-btn" id="selectMinimalColsBtn">Top 3</button>
-                <span class="pill pill-neutral" id="schemaCountPill">0/0</span>
+      <!-- Studio Primary Tabs -->
+      <nav class="studio-nav" role="tablist" aria-label="Workbench views">
+        <div class="nav-tabs">
+          <button class="nav-tab active" role="tab" data-studio-tab="pruning" id="navPruning">
+            Row-Group, Bloom &amp; Page-Index Lab <span class="pill pill-neutral" id="navRowBadge">0</span>
+          </button>
+          <button class="nav-tab" role="tab" data-studio-tab="schema" id="navSchema">
+            Schema &amp; Dremel Tree <span class="pill pill-neutral" id="navSchemaBadge">0 cols</span>
+          </button>
+          <button class="nav-tab" role="tab" data-studio-tab="groupby" id="navGroupBy">
+            Query &amp; GroupBy Analytics
+          </button>
+          <button class="nav-tab" role="tab" data-studio-tab="codecs" id="navCodecs">
+            5-Codec Benchmark Lab
+          </button>
+        </div>
+        <span class="query-status-text" id="studioStatusHint">100% client-side MoonBit ESM engine</span>
+      </nav>
+
+      <!-- TAB 1: Row-Group, Bloom Filter & Page-Index Pruning Lab -->
+      <section class="studio-panel active" id="studioPruning">
+        <div class="workbench-split">
+          <!-- Left Rail -->
+          <aside class="left-rail">
+            <div class="card">
+              <div class="card-header">
+                <span class="card-title">Column Projection</span>
+                <div class="card-actions">
+                  <button class="link-btn" id="selectAllColsBtn">All</button>
+                  <span style="color: var(--border-strong);">|</span>
+                  <button class="link-btn" id="selectTopColsBtn">Top 4</button>
+                  <span class="pill pill-neutral" id="schemaCountPill">0/0</span>
+                </div>
+              </div>
+              <div class="schema-list" id="schemaList"></div>
+            </div>
+
+            <div class="card">
+              <div class="card-header">
+                <span class="card-title">Row-Group, Bloom &amp; Page Index</span>
+                <span class="pill pill-emerald" id="rgSummaryPill">0 Scanned</span>
+              </div>
+              <div class="rg-list" id="rgList"></div>
+            </div>
+          </aside>
+
+          <!-- Right Pane -->
+          <div class="main-pane">
+            <div class="card query-card">
+              <div class="query-row">
+                <span class="clause-label">WHERE</span>
+                <select class="select select-col" id="filterCol" aria-label="Filter column"></select>
+                <select class="select select-op" id="filterOp" aria-label="Filter operator">
+                  <option value="=">=</option>
+                  <option value="!=">!=</option>
+                  <option value=">">&gt;</option>
+                  <option value=">=">&gt;=</option>
+                  <option value="<">&lt;</option>
+                  <option value="<=">&lt;=</option>
+                  <option value="is_null">IS NULL</option>
+                  <option value="is_not_null">IS NOT NULL</option>
+                </select>
+                <input class="input input-val" id="filterVal" type="text" placeholder="Filter value" autocomplete="off" />
+                <span class="clause-label">SORT</span>
+                <select class="select" id="sortCol" aria-label="Sort column" style="min-width: 120px;"></select>
+                <select class="select" id="sortDir" aria-label="Sort direction" style="width: 72px;">
+                  <option value="asc">ASC</option>
+                  <option value="desc">DESC</option>
+                </select>
+                <button class="btn btn-primary" id="runQueryBtn">Run</button>
+                <button class="btn" id="resetQueryBtn">Reset</button>
+              </div>
+              <div class="preset-row">
+                <div class="preset-group" id="presetGroup">
+                  <span class="preset-label">Pruning Presets:</span>
+                </div>
+                <span class="query-status-text" id="queryStatusText">Ready</span>
               </div>
             </div>
-            <div class="schema-list" id="schemaList"></div>
-          </div>
 
-          <!-- Row-Group Statistics & Pruning Inspector -->
-          <div class="card">
-            <div class="card-header">
-              <span class="card-title">Row-Group Pushdown</span>
-              <span class="pill pill-emerald" id="rgSummaryPill">0 Scanned</span>
-            </div>
-            <div class="rg-list" id="rgList"></div>
-          </div>
-        </aside>
-
-        <!-- Right Main Workspace -->
-        <div class="main-pane">
-          <!-- Predicate Pushdown Query Bar -->
-          <div class="card query-card">
-            <div class="query-row">
-              <span class="where-label">WHERE</span>
-              <select class="select select-col" id="filterCol" aria-label="Filter column"></select>
-              <select class="select select-op" id="filterOp" aria-label="Filter operator">
-                <option value="=">=</option>
-                <option value="!=">!=</option>
-                <option value=">">&gt;</option>
-                <option value=">=">&gt;=</option>
-                <option value="<">&lt;</option>
-                <option value="<=">&lt;=</option>
-                <option value="is_null">IS NULL</option>
-                <option value="is_not_null">IS NOT NULL</option>
-              </select>
-              <input class="input input-val" id="filterVal" type="text" placeholder="Filter value (e.g. 80.0)" autocomplete="off" />
-              <button class="btn btn-primary" id="runQueryBtn">Run Query</button>
-              <button class="btn" id="resetQueryBtn">Reset</button>
-            </div>
-            <div class="preset-row">
-              <div class="preset-group" id="presetGroup">
-                <span class="preset-label">Pushdown Presets:</span>
+            <div class="card">
+              <div class="card-header">
+                <span class="card-title" id="dataCardTitle">Query Result Table</span>
+                <div class="card-actions">
+                  <span class="query-status-text" id="tableMetaHint">0 rows</span>
+                  <button class="btn btn-sm" id="exportCsvBtn">Export CSV</button>
+                  <button class="btn btn-sm" id="exportJsonBtn">Export JSON</button>
+                </div>
               </div>
-              <span class="query-status-text" id="queryStatusText">Full scan · no predicate active</span>
-            </div>
-          </div>
-
-          <!-- Tabbed Output Panel -->
-          <div class="card">
-            <div class="tabs-header">
-              <div class="tab-buttons" role="tablist">
-                <button class="tab-btn active" role="tab" data-tab="table" id="tabBtnTable">
-                  Data Table <span class="pill pill-neutral" id="tableRowBadge">0</span>
-                </button>
-                <button class="tab-btn" role="tab" data-tab="schema" id="tabBtnSchema">
-                  Schema Tree
-                </button>
-                <button class="tab-btn" role="tab" data-tab="csv" id="tabBtnCsv">
-                  Export CSV
-                </button>
-              </div>
-              <span class="query-status-text" id="tableMetaHint">Showing 0 rows</span>
-            </div>
-
-            <!-- Tab 1: Data Table -->
-            <div class="tab-panel active" id="panelTable">
-              <div class="table-wrap" id="tableWrap">
-                <table class="data-table" id="dataTable">
+              <div class="table-wrap">
+                <table class="data-table">
                   <thead id="tableHead"></thead>
                   <tbody id="tableBody"></tbody>
                 </table>
               </div>
             </div>
+          </div>
+        </div>
+      </section>
 
-            <!-- Tab 2: Schema Tree -->
-            <div class="tab-panel" id="panelSchema">
-              <div class="meta-strip" id="fileMetaStrip"></div>
-              <pre class="code-pre" id="schemaTreePre"></pre>
+      <!-- TAB 2: Schema & Dremel Tree -->
+      <section class="studio-panel" id="studioSchema">
+        <div class="two-col-split">
+          <div class="card">
+            <div class="card-header">
+              <span class="card-title">Parquet Schema &amp; Dremel Levels</span>
+              <span class="pill pill-accent" id="schemaNestedBadge">FLAT</span>
+            </div>
+            <div class="meta-strip" id="fileMetaStrip"></div>
+            <pre class="code-pre" id="schemaTreePre" style="max-height: 230px; border-bottom: 1px solid var(--border);"></pre>
+            <div class="table-wrap" style="max-height: 270px; min-height: 150px;">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Leaf Column</th>
+                    <th>Physical</th>
+                    <th>Logical Type</th>
+                    <th class="cell-num">Def / Rep</th>
+                    <th>Indexes</th>
+                  </tr>
+                </thead>
+                <tbody id="schemaDetailBody"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <span class="card-title" id="dremelRightTitle">Dremel Nested Records / Page Index Details</span>
+              <span class="pill pill-teal" id="dremelRightBadge">—</span>
+            </div>
+            <div id="dremelRightBody"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 3: Query & GroupBy Analytics -->
+      <section class="studio-panel" id="studioGroupBy">
+        <div class="card query-card" style="margin-bottom: 12px;">
+          <div class="query-row">
+            <span class="clause-label">GROUP BY</span>
+            <select class="select select-col" id="gbKeyCol" aria-label="Group by column"></select>
+            <span class="clause-label">AGG</span>
+            <select class="select" id="gbOp" aria-label="Aggregation op" style="min-width: 100px;">
+              <option value="sum">SUM</option>
+              <option value="avg" selected>AVG</option>
+              <option value="count">COUNT(*)</option>
+              <option value="min">MIN</option>
+              <option value="max">MAX</option>
+            </select>
+            <select class="select select-col" id="gbMetricCol" aria-label="Metric column"></select>
+            <span class="clause-label">ORDER</span>
+            <select class="select" id="gbSortDir" aria-label="GroupBy sort" style="width: 90px;">
+              <option value="desc" selected>DESC</option>
+              <option value="asc">ASC</option>
+            </select>
+            <button class="btn btn-primary" id="runGroupByBtn">Run GroupBy</button>
+            <button class="btn" id="exportGbCsvBtn">Export CSV</button>
+            <button class="btn" id="exportGbJsonBtn">Export JSON</button>
+          </div>
+        </div>
+
+        <div class="two-col-split">
+          <div class="card">
+            <div class="card-header">
+              <span class="card-title">Aggregated Table (Table::group_by + Table::sort_by)</span>
+              <span class="pill pill-accent" id="gbStatsPill">—</span>
+            </div>
+            <div class="table-wrap" style="max-height: 440px;">
+              <table class="data-table">
+                <thead id="gbHead"></thead>
+                <tbody id="gbBody"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <span class="card-title" id="gbChartTitle">Visual Breakdown</span>
+              <span class="pill pill-emerald" id="gbChartMetricPill">—</span>
+            </div>
+            <div class="chart-box" id="gbChartBox"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 4: 5-Codec Benchmark Lab -->
+      <section class="studio-panel" id="studioCodecs">
+        <div class="card" style="margin-bottom: 12px;">
+          <div class="card-header">
+            <span class="card-title">Pure-MoonBit 5-Codec Compression &amp; Speed Benchmark (Live in Browser)</span>
+            <div class="card-actions">
+              <span class="query-status-text" id="codecBenchStatus">Click Run Benchmark to compare all 5 codecs on the active dataset</span>
+              <button class="btn btn-primary btn-sm" id="runCodecBenchBtn">Run 5-Codec Benchmark</button>
+            </div>
+          </div>
+          <div class="two-col-split" style="padding: 12px;">
+            <div class="card" style="box-shadow: none;">
+              <div class="card-header">
+                <span class="card-title">Codec Comparison Table</span>
+                <span class="pill pill-emerald" id="codecBestPill">—</span>
+              </div>
+              <div class="table-wrap" style="min-height: 240px; max-height: 360px;">
+                <table class="data-table">
+                  <thead>
+                    <tr>
+                      <th>Codec</th>
+                      <th class="cell-num">Size</th>
+                      <th class="cell-num">Ratio</th>
+                      <th class="cell-num">Encode (ms)</th>
+                      <th class="cell-num">Decode (ms)</th>
+                      <th>Verify</th>
+                    </tr>
+                  </thead>
+                  <tbody id="codecTableBody"></tbody>
+                </table>
+              </div>
             </div>
 
-            <!-- Tab 3: Export CSV -->
-            <div class="tab-panel" id="panelCsv">
-              <div class="csv-toolbar">
-                <span class="query-status-text" id="csvStatsText">0 lines</span>
-                <div style="display:flex; gap:8px;">
-                  <button class="btn btn-sm btn-primary" id="copyCsvBtn">Copy CSV</button>
-                  <button class="btn btn-sm" id="downloadCsvBtn">Download .csv</button>
-                </div>
+            <div class="card" style="box-shadow: none;">
+              <div class="card-header">
+                <span class="card-title">Output Size &amp; Compression Ratio (Lower Size = Better)</span>
+                <span class="pill pill-neutral" id="codecRowsPill">—</span>
               </div>
-              <pre class="code-pre" id="csvPre"></pre>
+              <div class="chart-box" id="codecChartBox"></div>
             </div>
           </div>
         </div>
@@ -1263,38 +1252,45 @@
 
   <script type="module">
     const DEMO_PRESETS = {
-      telemetry: [
-        { label: "temp_c >= 80.0", col: "temp_c", op: ">=", value: "80.0", hint: "Prunes 2/3 RGs" },
-        { label: "region = eu-central", col: "region", op: "=", value: "eu-central", hint: "Prunes 2/3 RGs" },
+      analytics: [
+        { label: "Bloom + PageIdx: customer_id = 5022", col: "customer_id", op: "=", value: "5022", bloom: true },
+        { label: "Min/Max: region = ap-east", col: "region", op: "=", value: "ap-east", bloom: false },
+        { label: "Range: latency_ms >= 155", col: "latency_ms", op: ">=", value: "155", bloom: false },
       ],
-      ecommerce: [
-        { label: "amount_usd >= 450", col: "amount_usd", op: ">=", value: "450", hint: "Prunes 2/3 RGs" },
-        { label: "customer_tier = gold", col: "customer_tier", op: "=", value: "gold", hint: "Prunes 2/3 RGs" },
+      telemetry: [
+        { label: "temp_c >= 80.0", col: "temp_c", op: ">=", value: "80.0", bloom: false },
+        { label: "region = eu-central", col: "region", op: "=", value: "eu-central", bloom: false },
       ],
       quant_ticks: [
-        { label: "symbol = NVDA", col: "symbol", op: "=", value: "NVDA", hint: "Prunes 3/4 RGs" },
-        { label: "bid_price >= 870", col: "bid_price", op: ">=", value: "870", hint: "Prunes 3/4 RGs" },
+        { label: "symbol = NVDA", col: "symbol", op: "=", value: "NVDA", bloom: false },
+        { label: "bid_price >= 870", col: "bid_price", op: ">=", value: "870", bloom: false },
       ],
+      nested_orders: [],
     };
 
     const DEMO_FILENAMES = {
-      telemetry: "telemetry_demo.parquet",
-      ecommerce: "ecommerce_demo.parquet",
-      quant_ticks: "quant_ticks_demo.parquet",
+      analytics: "analytics_v2_zstd_bloom.parquet",
+      nested_orders: "nested_dremel_orders.parquet",
+      telemetry: "telemetry_snappy.parquet",
+      quant_ticks: "quant_ticks_lz4.parquet",
     };
 
     const state = {
       api: null,
       bytes: null,
       fileName: "",
-      activeDemo: "telemetry",
+      activeDemo: "analytics",
       inspect: null,
+      nestedData: null,
       queryResult: null,
+      groupByResult: null,
+      codecBenchResults: null,
       selectedCols: new Set(),
-      predicate: null, // { col, op, value } or null
+      predicate: null,
+      sortSpec: null, // { col, asc } or null
       activePresetIndex: -1,
       lastQueryMs: 0,
-      activeTab: "table",
+      activeStudioTab: "pruning",
     };
 
     const els = {
@@ -1311,6 +1307,7 @@
       // KPIs
       kpiFileLabel: document.getElementById("kpiFileLabel"),
       kpiRows: document.getElementById("kpiRows"),
+      kpiIndexBadge: document.getElementById("kpiIndexBadge"),
       kpiRowGroupsSub: document.getElementById("kpiRowGroupsSub"),
       kpiCodecBadge: document.getElementById("kpiCodecBadge"),
       kpiFileSize: document.getElementById("kpiFileSize"),
@@ -1318,40 +1315,72 @@
       kpiBytesSub: document.getElementById("kpiBytesSub"),
       kpiProjBadge: document.getElementById("kpiProjBadge"),
       kpiCols: document.getElementById("kpiCols"),
-      kpiNullSub: document.getElementById("kpiNullSub"),
+      kpiSchemaSub: document.getElementById("kpiSchemaSub"),
       kpiLatencyBadge: document.getElementById("kpiLatencyBadge"),
       kpiPruned: document.getElementById("kpiPruned"),
       kpiQuerySub: document.getElementById("kpiQuerySub"),
-      // Left Rail
+      // Nav
+      navTabs: Array.from(document.querySelectorAll(".nav-tab")),
+      navRowBadge: document.getElementById("navRowBadge"),
+      navSchemaBadge: document.getElementById("navSchemaBadge"),
+      studioStatusHint: document.getElementById("studioStatusHint"),
+      studioPanels: {
+        pruning: document.getElementById("studioPruning"),
+        schema: document.getElementById("studioSchema"),
+        groupby: document.getElementById("studioGroupBy"),
+        codecs: document.getElementById("studioCodecs"),
+      },
+      // Tab 1
       selectAllColsBtn: document.getElementById("selectAllColsBtn"),
-      selectMinimalColsBtn: document.getElementById("selectMinimalColsBtn"),
+      selectTopColsBtn: document.getElementById("selectTopColsBtn"),
       schemaCountPill: document.getElementById("schemaCountPill"),
       schemaList: document.getElementById("schemaList"),
       rgSummaryPill: document.getElementById("rgSummaryPill"),
       rgList: document.getElementById("rgList"),
-      // Query Bar
       filterCol: document.getElementById("filterCol"),
       filterOp: document.getElementById("filterOp"),
       filterVal: document.getElementById("filterVal"),
+      sortCol: document.getElementById("sortCol"),
+      sortDir: document.getElementById("sortDir"),
       runQueryBtn: document.getElementById("runQueryBtn"),
       resetQueryBtn: document.getElementById("resetQueryBtn"),
       presetGroup: document.getElementById("presetGroup"),
       queryStatusText: document.getElementById("queryStatusText"),
-      // Tabs
-      tabBtns: Array.from(document.querySelectorAll(".tab-btn")),
-      tableRowBadge: document.getElementById("tableRowBadge"),
+      dataCardTitle: document.getElementById("dataCardTitle"),
       tableMetaHint: document.getElementById("tableMetaHint"),
-      panelTable: document.getElementById("panelTable"),
-      panelSchema: document.getElementById("panelSchema"),
-      panelCsv: document.getElementById("panelCsv"),
+      exportCsvBtn: document.getElementById("exportCsvBtn"),
+      exportJsonBtn: document.getElementById("exportJsonBtn"),
       tableHead: document.getElementById("tableHead"),
       tableBody: document.getElementById("tableBody"),
+      // Tab 2
+      schemaNestedBadge: document.getElementById("schemaNestedBadge"),
       fileMetaStrip: document.getElementById("fileMetaStrip"),
       schemaTreePre: document.getElementById("schemaTreePre"),
-      csvStatsText: document.getElementById("csvStatsText"),
-      copyCsvBtn: document.getElementById("copyCsvBtn"),
-      downloadCsvBtn: document.getElementById("downloadCsvBtn"),
-      csvPre: document.getElementById("csvPre"),
+      schemaDetailBody: document.getElementById("schemaDetailBody"),
+      dremelRightTitle: document.getElementById("dremelRightTitle"),
+      dremelRightBadge: document.getElementById("dremelRightBadge"),
+      dremelRightBody: document.getElementById("dremelRightBody"),
+      // Tab 3
+      gbKeyCol: document.getElementById("gbKeyCol"),
+      gbOp: document.getElementById("gbOp"),
+      gbMetricCol: document.getElementById("gbMetricCol"),
+      gbSortDir: document.getElementById("gbSortDir"),
+      runGroupByBtn: document.getElementById("runGroupByBtn"),
+      exportGbCsvBtn: document.getElementById("exportGbCsvBtn"),
+      exportGbJsonBtn: document.getElementById("exportGbJsonBtn"),
+      gbStatsPill: document.getElementById("gbStatsPill"),
+      gbHead: document.getElementById("gbHead"),
+      gbBody: document.getElementById("gbBody"),
+      gbChartTitle: document.getElementById("gbChartTitle"),
+      gbChartMetricPill: document.getElementById("gbChartMetricPill"),
+      gbChartBox: document.getElementById("gbChartBox"),
+      // Tab 4
+      codecBenchStatus: document.getElementById("codecBenchStatus"),
+      runCodecBenchBtn: document.getElementById("runCodecBenchBtn"),
+      codecBestPill: document.getElementById("codecBestPill"),
+      codecRowsPill: document.getElementById("codecRowsPill"),
+      codecTableBody: document.getElementById("codecTableBody"),
+      codecChartBox: document.getElementById("codecChartBox"),
     };
 
     function formatBytes(n) {
@@ -1365,14 +1394,31 @@
       return Number(n || 0).toLocaleString("en-US");
     }
 
+    function escapeHtml(s) {
+      return String(s)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
     function shortTypeLabel(col) {
-      if (col.logical_type === "STRING" || col.converted_type === "UTF8") return "UTF8";
-      if (col.logical_type) return col.logical_type;
+      if (col.logical_type === "STRING" || col.converted_type === "UTF8") return "STRING";
+      if (col.logical_type) return col.logical_type.replace(/TIMESTAMP\(utc=true,(\w+)\)/, "TS($1)");
       if (col.physical_type === "FIXED_LEN_BYTE_ARRAY" && col.type_length) {
         return `FIXED(${col.type_length})`;
       }
       if (col.physical_type === "BYTE_ARRAY") return "BINARY";
       return col.physical_type;
+    }
+
+    function isSpecialLogical(col) {
+      return Boolean(
+        col &&
+          col.logical_type &&
+          col.logical_type !== "STRING" &&
+          !col.logical_type.startsWith("INT(")
+      );
     }
 
     function isNumericPhysical(pt) {
@@ -1389,17 +1435,40 @@
       els.errorText.textContent = "";
     }
 
-    function escapeHtml(s) {
-      return String(s)
-        .replace(/&/g, "&amp;")
-        .replace(/</g, "&lt;")
-        .replace(/>/g, "&gt;")
-        .replace(/"/g, "&quot;");
+    function downloadText(content, filename, mime) {
+      const blob = new Blob([content], { type: mime });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+    }
+
+    function switchStudioTab(tabName) {
+      state.activeStudioTab = tabName;
+      for (const btn of els.navTabs) {
+        btn.classList.toggle("active", btn.dataset.studioTab === tabName);
+      }
+      for (const [k, panel] of Object.entries(els.studioPanels)) {
+        panel.classList.toggle("active", k === tabName);
+      }
+      if (tabName === "groupby" && !state.groupByResult && state.inspect && !state.inspect.has_nested_schema) {
+        runGroupBy();
+      }
+      if (tabName === "codecs" && !state.codecBenchResults && state.bytes && state.inspect && !state.inspect.has_nested_schema) {
+        runCodecBenchmark();
+      }
     }
 
     function parsePredicateValue(rawStr, colInfo) {
       const trimmed = rawStr.trim();
       if (!colInfo) return trimmed;
+      if (colInfo.logical_type === "DATE" || colInfo.logical_type === "UUID") {
+        return trimmed;
+      }
       const pt = colInfo.physical_type;
       if (pt === "BOOLEAN") {
         const lower = trimmed.toLowerCase();
@@ -1409,9 +1478,8 @@
       }
       if (pt === "INT32" || pt === "INT64") {
         if (!/^[+-]?\d+$/.test(trimmed)) {
-          throw new Error(`Column "${colInfo.dotted_name}" is ${pt} — enter an integer value.`);
+          throw new Error(`Column "${colInfo.dotted_name}" is ${pt} — enter an integer.`);
         }
-        // Pass numeric string for INT64 so 64-bit integers retain exact precision in MoonBit bridge
         return pt === "INT64" ? trimmed : Number.parseInt(trimmed, 10);
       }
       if (pt === "FLOAT" || pt === "DOUBLE") {
@@ -1428,24 +1496,21 @@
       const cols = state.inspect.columns
         .map((c) => c.dotted_name)
         .filter((name) => state.selectedCols.has(name));
-
       const payload = { max_rows: 500 };
       if (cols.length > 0 && cols.length < state.inspect.columns.length) {
         payload.columns = cols;
       }
-
       if (state.predicate) {
         const { col, op, value } = state.predicate;
         if (op === "is_null" || op === "is_not_null") {
           payload.predicate = { col, op };
         } else {
           const colInfo = state.inspect.columns.find((c) => c.dotted_name === col);
-          payload.predicate = {
-            col,
-            op,
-            value: parsePredicateValue(value, colInfo),
-          };
+          payload.predicate = { col, op, value: parsePredicateValue(value, colInfo) };
         }
+      }
+      if (state.sortSpec && state.sortSpec.col) {
+        payload.sort_by = [{ col: state.sortSpec.col, asc: state.sortSpec.asc }];
       }
       return payload;
     }
@@ -1453,12 +1518,14 @@
     function runQuery() {
       if (!state.api || !state.bytes || !state.inspect) return;
       clearError();
-
-      if (state.selectedCols.size === 0) {
-        showError("Select at least one column in Schema & Column Projection.");
+      if (state.inspect.has_nested_schema) {
+        renderAll();
         return;
       }
-
+      if (state.selectedCols.size === 0) {
+        showError("Select at least one column in Column Projection.");
+        return;
+      }
       let payload;
       try {
         payload = buildQueryPayload();
@@ -1466,47 +1533,139 @@
         showError(err instanceof Error ? err.message : String(err));
         return;
       }
-
       const qJson = JSON.stringify(payload);
       const t0 = performance.now();
       const raw = state.api.query_parquet_json(state.bytes, qJson);
       const elapsed = performance.now() - t0;
-
       const parsed = JSON.parse(raw);
       if (!parsed.ok) {
         showError(`MoonParquet query error: ${parsed.error}`);
         return;
       }
-
       state.queryResult = parsed;
       state.lastQueryMs = elapsed;
       renderAll();
+    }
+
+    function runGroupBy() {
+      if (!state.api || !state.bytes || !state.inspect) return;
+      if (state.inspect.has_nested_schema) {
+        els.gbStatsPill.textContent = "Nested file";
+        els.gbBody.innerHTML = `<tr><td colspan="3"><div class="empty-state">GroupBy applies to flat tabular Parquet files. Switch to Analytics, Telemetry, or Quant Ticks!</div></td></tr>`;
+        els.gbChartBox.innerHTML = "";
+        return;
+      }
+      clearError();
+      const keyCol = els.gbKeyCol.value;
+      const op = els.gbOp.value;
+      const metricCol = els.gbMetricCol.value;
+      const asc = els.gbSortDir.value === "asc";
+      const aliasName = op === "count" ? "row_count" : `${op}_${metricCol}`;
+      const aggList = [{ op: "count", alias: "rows" }];
+      if (op !== "count") {
+        aggList.push({ op, col: metricCol, alias: aliasName });
+      }
+      const sortTarget = op === "count" ? "rows" : aliasName;
+      const payload = {
+        group_by: { keys: [keyCol], aggs: aggList },
+        sort_by: [{ col: sortTarget, asc }],
+      };
+      if (state.predicate) {
+        try {
+          const base = buildQueryPayload();
+          if (base.predicate) payload.predicate = base.predicate;
+        } catch { /* ignore invalid active predicate */ }
+      }
+      const t0 = performance.now();
+      const raw = state.api.query_parquet_json(state.bytes, JSON.stringify(payload));
+      const elapsed = performance.now() - t0;
+      const parsed = JSON.parse(raw);
+      if (!parsed.ok) {
+        showError(`GroupBy error: ${parsed.error}`);
+        return;
+      }
+      state.groupByResult = { parsed, elapsed, keyCol, metricAlias: sortTarget };
+      renderGroupBy();
+    }
+
+    function runCodecBenchmark() {
+      if (!state.api || !state.bytes || !state.inspect) return;
+      if (state.inspect.has_nested_schema) {
+        els.codecBenchStatus.textContent = "Switch to a flat dataset (Analytics, Telemetry, Quant) to run 5-codec table re-encoding benchmark.";
+        els.codecTableBody.innerHTML = "";
+        els.codecChartBox.innerHTML = `<div class="empty-state">Codec Benchmark Lab operates on flat columnar tables.</div>`;
+        return;
+      }
+      clearError();
+      const codecs = ["uncompressed", "snappy", "lz4_raw", "gzip", "zstd"];
+      const results = [];
+      let rawSize = 0;
+      for (const codec of codecs) {
+        const tEnc0 = performance.now();
+        const encoded = state.api.reencode_parquet_codec(state.bytes, codec);
+        const encMs = performance.now() - tEnc0;
+        if (!encoded || encoded.length === 0) {
+          showError(`Codec benchmark failed for ${codec}`);
+          return;
+        }
+        const tDec0 = performance.now();
+        const decodedRows = state.api.decode_parquet_row_count(encoded);
+        const decMs = performance.now() - tDec0;
+        if (codec === "uncompressed") rawSize = encoded.length;
+        results.push({
+          codec: codec.toUpperCase(),
+          bytes: encoded.length,
+          ratio: rawSize > 0 ? rawSize / encoded.length : 1.0,
+          encMs,
+          decMs,
+          verified: decodedRows === state.inspect.num_rows,
+        });
+      }
+      state.codecBenchResults = results;
+      renderCodecBenchmark();
     }
 
     function loadParquetBytes(bytes, fileName, demoKey = null) {
       if (!state.api) return;
       clearError();
       const u8 = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes);
-      const rawInspect = state.api.inspect_parquet_json(u8);
-      const inspect = JSON.parse(rawInspect);
+      const inspect = JSON.parse(state.api.inspect_parquet_json(u8));
       if (!inspect.ok) {
         showError(`Failed to parse "${fileName}": ${inspect.error}`);
         return;
       }
-
       state.bytes = u8;
       state.fileName = fileName;
       state.activeDemo = demoKey;
       state.inspect = inspect;
+      state.nestedData = null;
+      state.queryResult = null;
+      state.groupByResult = null;
+      state.codecBenchResults = null;
       state.selectedCols = new Set(inspect.columns.map((c) => c.dotted_name));
       state.predicate = null;
+      state.sortSpec = null;
       state.activePresetIndex = -1;
+
+      if (inspect.has_nested_schema) {
+        const t0 = performance.now();
+        state.nestedData = JSON.parse(state.api.inspect_nested_parquet_json(u8, 40));
+        state.lastQueryMs = performance.now() - t0;
+      }
 
       els.downloadBtn.disabled = false;
       updateDemoPills();
-      populateFilterControls();
+      populateControls();
       renderPresets();
-      runQuery();
+
+      if (inspect.has_nested_schema) {
+        renderAll();
+        switchStudioTab("schema");
+      } else {
+        runQuery();
+        if (state.activeStudioTab === "groupby") runGroupBy();
+        if (state.activeStudioTab === "codecs") runCodecBenchmark();
+      }
     }
 
     function loadDemo(demoKey) {
@@ -1525,34 +1684,56 @@
       }
     }
 
-    function populateFilterControls() {
+    function populateControls() {
       const cols = state.inspect.columns;
       els.filterCol.innerHTML = cols
         .map((c) => `<option value="${escapeHtml(c.dotted_name)}">${escapeHtml(c.dotted_name)} (${escapeHtml(shortTypeLabel(c))})</option>`)
         .join("");
-      els.filterOp.value = ">=";
+      els.filterOp.value = "=";
       els.filterVal.value = "";
       els.filterVal.disabled = false;
+
+      els.sortCol.innerHTML =
+        `<option value="">(natural order)</option>` +
+        cols.map((c) => `<option value="${escapeHtml(c.dotted_name)}">${escapeHtml(c.dotted_name)}</option>`).join("");
+      els.sortDir.value = "asc";
+
+      // GroupBy controls
+      const strOrCatCols = cols.filter((c) => c.logical_type === "STRING" || c.converted_type === "UTF8" || c.physical_type === "BOOLEAN");
+      const keyCandidates = strOrCatCols.length > 0 ? strOrCatCols : cols;
+      els.gbKeyCol.innerHTML = cols
+        .map((c) => `<option value="${escapeHtml(c.dotted_name)}"${c.dotted_name === keyCandidates[0].dotted_name ? " selected" : ""}>${escapeHtml(c.dotted_name)}</option>`)
+        .join("");
+
+      const numCols = cols.filter((c) => isNumericPhysical(c.physical_type) && c.logical_type !== "DATE" && !String(c.logical_type || "").startsWith("TIMESTAMP"));
+      const nonDecNumCols = numCols.filter((c) => !String(c.logical_type || "").startsWith("DECIMAL"));
+      const defaultMetric =
+        nonDecNumCols.find((c) => /latency|temp|amount|bid|price/i.test(c.dotted_name)) ||
+        nonDecNumCols[0] ||
+        numCols[0] ||
+        cols[0];
+      els.gbMetricCol.innerHTML = (numCols.length > 0 ? numCols : cols)
+        .map((c) => `<option value="${escapeHtml(c.dotted_name)}"${c.dotted_name === defaultMetric.dotted_name ? " selected" : ""}>${escapeHtml(c.dotted_name)} (${escapeHtml(shortTypeLabel(c))})</option>`)
+        .join("");
     }
 
     function renderPresets() {
       const presets = state.activeDemo ? (DEMO_PRESETS[state.activeDemo] || []) : [];
-      els.presetGroup.innerHTML = `<span class="preset-label">Pushdown Presets:</span>`;
+      els.presetGroup.innerHTML = `<span class="preset-label">Pruning Presets:</span>`;
       if (presets.length === 0) {
         const span = document.createElement("span");
         span.className = "query-status-text";
-        span.textContent = "Custom file loaded — filter any column above to test statistics pushdown";
+        span.textContent = state.inspect && state.inspect.has_nested_schema
+          ? "Nested Dremel Parquet — view reconstructed Struct/List/Map records in Schema & Dremel Tree tab"
+          : "Custom Parquet loaded — filter any column above";
         els.presetGroup.appendChild(span);
         return;
       }
-
       presets.forEach((p, idx) => {
         const btn = document.createElement("button");
         btn.type = "button";
-        btn.className = `preset-chip${state.activePresetIndex === idx ? " active" : ""}`;
-        btn.dataset.presetIndex = String(idx);
-        btn.innerHTML = `<span>${escapeHtml(p.label)}</span>`;
-        btn.title = `${p.hint} via Row-Group Min/Max Statistics`;
+        btn.className = `preset-chip${p.bloom ? " preset-chip-bloom" : ""}${state.activePresetIndex === idx ? " active" : ""}`;
+        btn.textContent = p.label;
         btn.addEventListener("click", () => {
           els.filterCol.value = p.col;
           els.filterOp.value = p.op;
@@ -1574,23 +1755,27 @@
           if (col.codec) codecs.add(col.codec);
         }
       }
-      if (codecs.size === 0) return "UNCOMPRESSED";
-      return Array.from(codecs).join(" / ");
+      return codecs.size === 0 ? "UNCOMPRESSED" : Array.from(codecs).join(" / ");
     }
 
     function renderKPIs() {
       const meta = state.inspect;
       const qr = state.queryResult;
-      const st = qr.stats;
+      const st = qr ? qr.stats : null;
 
-      // 1. Rows & Row Groups
       els.kpiFileLabel.textContent = state.fileName;
       els.kpiRows.textContent = `${formatInt(meta.num_rows)} rows`;
+      const hasBF = meta.bloom_filter_chunks > 0;
+      const hasPI = meta.page_index_chunks > 0;
+      if (hasBF || hasPI) {
+        els.kpiIndexBadge.style.display = "inline-flex";
+        els.kpiIndexBadge.textContent = hasBF && hasPI ? "Bloom + PageIdx" : hasBF ? "Bloom Filter" : "Page Index";
+      } else {
+        els.kpiIndexBadge.style.display = "none";
+      }
       els.kpiRowGroupsSub.textContent = `${meta.num_row_groups} Row Groups · Format v${meta.version}`;
 
-      // 2. File Size & Compression
-      const codec = getPrimaryCodec(meta);
-      els.kpiCodecBadge.textContent = codec;
+      els.kpiCodecBadge.textContent = getPrimaryCodec(meta);
       els.kpiFileSize.textContent = formatBytes(meta.file_size);
       const uncomp = meta.total_uncompressed_size || 0;
       const comp = meta.total_compressed_size || 0;
@@ -1601,92 +1786,76 @@
         els.kpiBytesSub.textContent = `${formatBytes(comp)} compressed / ${formatBytes(uncomp)} raw`;
       } else {
         els.kpiRatioBadge.textContent = "1.00x";
-        els.kpiRatioBadge.className = "pill pill-neutral";
         els.kpiBytesSub.textContent = `${formatBytes(meta.file_size)} total bytes`;
       }
 
-      // 3. Schema & Projection
-      const nullableCount = meta.columns.filter((c) => c.nullable).length;
-      const reqCount = meta.num_columns - nullableCount;
-      els.kpiCols.textContent = `${st.columns_projected} / ${st.total_columns} cols`;
-      const isProjected = st.columns_projected < st.total_columns;
-      els.kpiProjBadge.textContent = isProjected ? "PROJECTED" : "ALL COLS";
-      els.kpiProjBadge.className = isProjected ? "pill pill-accent" : "pill pill-neutral";
-      els.kpiNullSub.textContent = `${nullableCount} nullable · ${reqCount} required`;
-
-      // 4. Pushdown & Latency
-      els.kpiLatencyBadge.textContent = `${state.lastQueryMs.toFixed(2)} ms`;
-      els.kpiLatencyBadge.className = "pill pill-emerald";
-      els.kpiPruned.textContent = `${st.row_groups_pruned} / ${st.total_row_groups} RGs Pruned`;
-      els.kpiQuerySub.textContent = `${st.row_groups_scanned} scanned · ${formatInt(st.rows_returned)} rows matched`;
-
-      // Active query status text
-      if (state.predicate) {
-        const p = state.predicate;
-        const expr =
-          p.op === "is_null"
-            ? `${p.col} IS NULL`
-            : p.op === "is_not_null"
-              ? `${p.col} IS NOT NULL`
-              : `${p.col} ${p.op} ${p.value}`;
-        els.queryStatusText.textContent = `Filter: ${expr} · ${st.rows_returned} rows in ${state.lastQueryMs.toFixed(2)} ms`;
-      } else {
-        els.queryStatusText.textContent = `Full scan (${st.columns_projected}/${st.total_columns} cols) · ${st.rows_returned} rows in ${state.lastQueryMs.toFixed(2)} ms`;
+      const logicalCnt = meta.columns.filter((c) => isSpecialLogical(c)).length;
+      if (meta.has_nested_schema) {
+        els.kpiCols.textContent = `${meta.num_columns} leaf cols`;
+        els.kpiProjBadge.textContent = "DREMEL NESTED";
+        els.kpiProjBadge.className = "pill pill-teal";
+        els.kpiSchemaSub.textContent = `Struct / List / Map reassembly active`;
+      } else if (st) {
+        els.kpiCols.textContent = `${st.columns_projected} / ${st.total_columns} cols`;
+        els.kpiProjBadge.textContent = st.columns_projected < st.total_columns ? "PROJECTED" : "ALL COLS";
+        els.kpiProjBadge.className = st.columns_projected < st.total_columns ? "pill pill-accent" : "pill pill-neutral";
+        els.kpiSchemaSub.textContent = logicalCnt > 0 ? `${logicalCnt} logical types (DATE/TS/DEC/UUID)` : `${meta.num_columns} physical columns`;
       }
+
+      els.kpiLatencyBadge.textContent = `${state.lastQueryMs.toFixed(2)} ms`;
+      if (meta.has_nested_schema) {
+        els.kpiPruned.textContent = `${formatInt(meta.num_rows)} nested recs`;
+        els.kpiQuerySub.textContent = `Dremel def/rep level reassembly complete`;
+        els.navRowBadge.textContent = formatInt(meta.num_rows);
+      } else if (st) {
+        const bfCount = st.row_groups_pruned_by_bloom || 0;
+        const pageSkip = st.pages_skipped || 0;
+        els.kpiPruned.textContent = `${st.row_groups_pruned}/${st.total_row_groups} RGs · ${pageSkip} Pages`;
+        els.kpiQuerySub.textContent = `${st.row_groups_pruned_by_stats || 0} Min/Max · ${bfCount} Bloom · ${formatInt(st.rows_returned)} rows`;
+        els.navRowBadge.textContent = formatInt(st.rows_returned);
+        els.queryStatusText.textContent = state.predicate
+          ? `${state.predicate.col} ${state.predicate.op} ${state.predicate.value ?? ""} → ${st.rows_returned} rows (${bfCount} Bloom RGs, ${pageSkip} pages skipped) in ${state.lastQueryMs.toFixed(2)} ms`
+          : `Full scan (${st.columns_projected}/${st.total_columns} cols) · ${st.rows_returned} rows in ${state.lastQueryMs.toFixed(2)} ms`;
+      }
+      els.navSchemaBadge.textContent = `${meta.num_columns} cols`;
     }
 
     function renderSchemaSelector() {
       const cols = state.inspect.columns;
       els.schemaCountPill.textContent = `${state.selectedCols.size}/${cols.length}`;
       els.schemaList.innerHTML = "";
-
       for (const col of cols) {
         const checked = state.selectedCols.has(col.dotted_name);
         const label = document.createElement("label");
         label.className = `schema-item${checked ? "" : " unchecked"}`;
-
         const cb = document.createElement("input");
         cb.type = "checkbox";
         cb.checked = checked;
-        cb.dataset.colName = col.dotted_name;
+        cb.disabled = Boolean(state.inspect.has_nested_schema);
         cb.addEventListener("change", () => {
           if (!cb.checked && state.selectedCols.size <= 1) {
             cb.checked = true;
             showError("At least one column must remain projected.");
             return;
           }
-          if (cb.checked) {
-            state.selectedCols.add(col.dotted_name);
-          } else {
-            state.selectedCols.delete(col.dotted_name);
-          }
+          if (cb.checked) state.selectedCols.add(col.dotted_name);
+          else state.selectedCols.delete(col.dotted_name);
           runQuery();
         });
-
         const left = document.createElement("div");
         left.className = "schema-item-left";
         left.appendChild(cb);
-
         const nameSpan = document.createElement("span");
         nameSpan.className = "schema-col-name";
         nameSpan.textContent = col.dotted_name;
-        nameSpan.title = `${col.dotted_name} · ${col.physical_type}${col.logical_type ? ` (${col.logical_type})` : ""}`;
         left.appendChild(nameSpan);
 
         const right = document.createElement("div");
         right.className = "schema-item-right";
-
         const typeTag = document.createElement("span");
-        typeTag.className = "type-tag";
+        typeTag.className = `type-tag${isSpecialLogical(col) ? " type-tag-logical" : ""}`;
         typeTag.textContent = shortTypeLabel(col);
         right.appendChild(typeTag);
-
-        if (col.nullable) {
-          const nullTag = document.createElement("span");
-          nullTag.className = "null-tag";
-          nullTag.textContent = "NULL?";
-          right.appendChild(nullTag);
-        }
 
         label.appendChild(left);
         label.appendChild(right);
@@ -1696,83 +1865,72 @@
 
     function renderRowGroups() {
       const rgs = state.inspect.row_groups || [];
-      const st = state.queryResult.stats;
-      const flags = Array.isArray(st.row_group_pruned_flags) ? st.row_group_pruned_flags : [];
+      const st = state.queryResult ? state.queryResult.stats : null;
+      const reasons = st && Array.isArray(st.row_group_prune_reasons) ? st.row_group_prune_reasons : [];
       const activeFilterCol = state.predicate ? state.predicate.col : null;
 
-      if (st.row_groups_pruned > 0) {
-        els.rgSummaryPill.textContent = `${st.row_groups_scanned} Scanned · ${st.row_groups_pruned} Pruned`;
-        els.rgSummaryPill.className = "pill pill-amber";
+      if (st && st.row_groups_pruned > 0) {
+        const bf = st.row_groups_pruned_by_bloom || 0;
+        els.rgSummaryPill.textContent = bf > 0
+          ? `${st.row_groups_scanned} Scanned · ${bf} Bloom · ${st.row_groups_pruned_by_stats} Stats`
+          : `${st.row_groups_scanned} Scanned · ${st.row_groups_pruned} Pruned`;
+        els.rgSummaryPill.className = bf > 0 ? "pill pill-teal" : "pill pill-amber";
       } else {
-        els.rgSummaryPill.textContent = `${st.row_groups_scanned} Scanned · 0 Pruned`;
+        els.rgSummaryPill.textContent = `${rgs.length} Scanned · 0 Pruned`;
         els.rgSummaryPill.className = "pill pill-emerald";
       }
 
       els.rgList.innerHTML = "";
-      if (rgs.length === 0) {
-        els.rgList.innerHTML = `<div class="empty-state" style="padding:20px;">No row groups (0-row Parquet file)</div>`;
-        return;
-      }
-
       rgs.forEach((rg, idx) => {
-        const isPruned = Boolean(flags[idx]);
+        const reason = reasons[idx] || "SCANNED";
         const card = document.createElement("div");
-        card.className = `rg-card${isPruned ? " pruned" : ""}`;
-        card.dataset.rgIndex = String(idx);
-        card.dataset.rgStatus = isPruned ? "PRUNED" : "SCANNED";
+        card.className =
+          reason === "BLOOM"
+            ? "rg-card pruned-bloom"
+            : reason === "STATS"
+              ? "rg-card pruned-stats"
+              : "rg-card";
 
-        const statusPill = isPruned
-          ? `<span class="pill pill-amber">PRUNED</span>`
-          : `<span class="pill pill-emerald">SCANNED</span>`;
+        const statusPill =
+          reason === "BLOOM"
+            ? `<span class="pill pill-teal">PRUNED · BLOOM</span>`
+            : reason === "STATS"
+              ? `<span class="pill pill-amber">PRUNED · MIN/MAX</span>`
+              : `<span class="pill pill-emerald">SCANNED</span>`;
 
-        // Sort columns so active filter column appears first if present
         const colChunks = [...(rg.columns || [])];
         if (activeFilterCol) {
-          colChunks.sort((a, b) => {
-            if (a.name === activeFilterCol) return -1;
-            if (b.name === activeFilterCol) return 1;
-            return 0;
-          });
+          colChunks.sort((a, b) => (a.name === activeFilterCol ? -1 : b.name === activeFilterCol ? 1 : 0));
         }
+        const visibleChunks = reason !== "SCANNED" && activeFilterCol ? colChunks.slice(0, 1) : colChunks.slice(0, 4);
 
-        // For pruned row groups with an active filter, show the decisive predicate column
-        // prominently so both PRUNED and SCANNED row groups fit above the fold simultaneously.
-        const visibleChunks =
-          isPruned && activeFilterCol
-            ? colChunks.slice(0, 1)
-            : colChunks;
-        const hiddenCount = colChunks.length - visibleChunks.length;
-
-        const statRowsHtml = visibleChunks
+        const rowsHtml = visibleChunks
           .map((cc) => {
             const s = cc.statistics;
             let rangeStr = "no stats";
-            let nullStr = "—";
-            if (s) {
-              if (s.min != null && s.max != null) {
-                rangeStr = s.min === s.max ? `${s.min}` : `${s.min} .. ${s.max}`;
-              } else if (s.min != null) {
-                rangeStr = `min ${s.min}`;
-              } else if (s.max != null) {
-                rangeStr = `max ${s.max}`;
-              } else {
-                rangeStr = "all null";
-              }
-              nullStr = s.null_count != null ? `${s.null_count} null` : "—";
+            if (s && s.min != null && s.max != null) {
+              rangeStr = s.min === s.max ? `${s.min}` : `${s.min} .. ${s.max}`;
             }
-            const hlClass = cc.name === activeFilterCol ? ' class="active-filter-col"' : "";
-            return `<tr${hlClass}>
+            const badges =
+              (cc.has_bloom_filter ? `<span class="mini-badge mini-bf" title="Split-Block Bloom Filter (${cc.bloom_filter_length} B)">BF</span>` : "") +
+              (cc.has_page_index && cc.page_index ? `<span class="mini-badge mini-pi" title="Page Index (${cc.page_index.num_pages} pages, ${cc.page_index.boundary_order})">PI:${cc.page_index.num_pages}p</span>` : "");
+            const hl = cc.name === activeFilterCol ? ' class="active-filter-col"' : "";
+            return `<tr${hl}>
               <td class="rg-stat-col" title="${escapeHtml(cc.name)}">${escapeHtml(cc.name)}</td>
               <td class="rg-stat-range" title="${escapeHtml(rangeStr)}">${escapeHtml(rangeStr)}</td>
-              <td class="rg-stat-nulls">${escapeHtml(nullStr)}</td>
+              <td class="rg-stat-badges">${badges}</td>
             </tr>`;
           })
           .join("");
 
-        const skippedFooterHtml =
-          hiddenCount > 0
-            ? `<div style="margin-top:4px;font-size:10.5px;color:var(--amber);font-family:var(--font-mono);">Skipped ${formatInt(rg.num_rows)} rows (${hiddenCount} other cols not decoded)</div>`
-            : "";
+        let noteHtml = "";
+        if (reason === "BLOOM") {
+          noteHtml = `<div class="rg-reason-note" style="color: var(--teal);">Min/Max overlapped → SBBF proved value absent (0 pages decoded)</div>`;
+        } else if (reason === "STATS") {
+          noteHtml = `<div class="rg-reason-note" style="color: var(--amber);">Skipped ${formatInt(rg.num_rows)} rows via Min/Max statistics</div>`;
+        } else if (st && st.pages_skipped > 0 && activeFilterCol) {
+          noteHtml = `<div class="rg-reason-note" style="color: var(--accent);">Page Index skipped non-matching pages inside this RG</div>`;
+        }
 
         card.innerHTML = `
           <div class="rg-top">
@@ -1782,48 +1940,40 @@
             </div>
             ${statusPill}
           </div>
-          <table class="rg-stats-table">
-            <tbody>${statRowsHtml}</tbody>
-          </table>
-          ${skippedFooterHtml}
+          <table class="rg-stats-table"><tbody>${rowsHtml}</tbody></table>
+          ${noteHtml}
         `;
         els.rgList.appendChild(card);
       });
     }
 
     function renderDataTable() {
+      if (state.inspect.has_nested_schema) {
+        els.tableHead.innerHTML = "";
+        els.tableBody.innerHTML = `<tr><td style="border:none;"><div class="empty-state"><div class="empty-state-title">Nested Dremel Schema Detected</div><div>This Parquet file contains nested Struct/List/Map columns. Open the <strong>Schema &amp; Dremel Tree</strong> tab to inspect reconstructed JSON records.</div></div></td></tr>`;
+        els.tableMetaHint.textContent = `${formatInt(state.inspect.num_rows)} nested records`;
+        return;
+      }
       const qr = state.queryResult;
+      if (!qr) return;
       const cols = qr.columns || [];
       const rows = qr.rows || [];
       const colMetaByName = new Map(state.inspect.columns.map((c) => [c.dotted_name, c]));
+      els.tableMetaHint.textContent = `${formatInt(rows.length)} rows × ${cols.length} cols`;
 
-      els.tableRowBadge.textContent = formatInt(rows.length);
-      els.tableMetaHint.textContent =
-        `Showing ${formatInt(rows.length)} rows × ${cols.length} projected cols`;
-
-      // Header
-      const thHtml = [
-        `<th class="col-rownum">#</th>`,
-        ...cols.map((c) => {
-          const meta = colMetaByName.get(c.name);
-          const isNum = meta && isNumericPhysical(meta.physical_type);
-          const alignClass = isNum ? ' class="cell-num"' : "";
-          return `<th${alignClass}>${escapeHtml(c.name)}<span class="th-type">${escapeHtml(c.type)}</span></th>`;
-        }),
-      ].join("");
-      els.tableHead.innerHTML = `<tr>${thHtml}</tr>`;
+      els.tableHead.innerHTML =
+        `<tr><th class="col-rownum">#</th>` +
+        cols
+          .map((c) => {
+            const meta = colMetaByName.get(c.name);
+            const isNum = meta && isNumericPhysical(meta.physical_type) && !isSpecialLogical(meta);
+            return `<th${isNum ? ' class="cell-num"' : ""}>${escapeHtml(c.name)}<span class="th-type">${escapeHtml(c.type)}</span></th>`;
+          })
+          .join("") +
+        `</tr>`;
 
       if (rows.length === 0) {
-        els.tableBody.innerHTML = `
-          <tr>
-            <td colspan="${cols.length + 1}" style="border:none;">
-              <div class="empty-state">
-                <div class="empty-state-title">No rows matched the active predicate</div>
-                <div>All non-matching row groups were pruned or filtered out. Click Reset to view all rows.</div>
-              </div>
-            </td>
-          </tr>
-        `;
+        els.tableBody.innerHTML = `<tr><td colspan="${cols.length + 1}" style="border:none;"><div class="empty-state"><div class="empty-state-title">No rows matched</div><div>Click Reset to restore all rows.</div></div></td></tr>`;
         return;
       }
 
@@ -1831,7 +1981,6 @@
       for (let i = 0; i < rows.length; i++) {
         const row = rows[i];
         const tr = document.createElement("tr");
-
         const tdIdx = document.createElement("td");
         tdIdx.className = "col-rownum";
         tdIdx.textContent = String(i + 1);
@@ -1842,24 +1991,20 @@
           const meta = colMetaByName.get(c.name);
           const pt = meta ? meta.physical_type : "";
           const val = row[c.name];
-
           if (val === null || val === undefined) {
-            if (isNumericPhysical(pt)) td.className = "cell-num";
             td.innerHTML = `<span class="cell-null">NULL</span>`;
           } else if (typeof val === "boolean") {
             td.className = val ? "cell-bool-true" : "cell-bool-false";
             td.textContent = val ? "true" : "false";
-          } else if (isNumericPhysical(pt)) {
-            td.className = "cell-num";
-            if ((pt === "FLOAT" || pt === "DOUBLE") && typeof val === "number") {
-              td.textContent = Number.isInteger(val) ? val.toFixed(1) : String(Number(val.toFixed(6)));
-            } else {
-              td.textContent = String(val);
-            }
-          } else if (pt === "FIXED_LEN_BYTE_ARRAY" || (pt === "BYTE_ARRAY" && meta && !meta.logical_type && !meta.converted_type)) {
-            td.className = "cell-bin";
+          } else if (isSpecialLogical(meta)) {
+            td.className = "cell-logical";
             td.textContent = String(val);
             td.title = String(val);
+          } else if (isNumericPhysical(pt)) {
+            td.className = "cell-num";
+            td.textContent = (pt === "FLOAT" || pt === "DOUBLE") && typeof val === "number"
+              ? (Number.isInteger(val) ? val.toFixed(1) : String(Number(val.toFixed(4))))
+              : String(val);
           } else {
             td.textContent = String(val);
             td.title = String(val);
@@ -1868,35 +2013,199 @@
         }
         frag.appendChild(tr);
       }
-
       els.tableBody.innerHTML = "";
       els.tableBody.appendChild(frag);
     }
 
-    function renderSchemaTreeTab() {
+    function renderSchemaAndDremelTab() {
       const meta = state.inspect;
-      const items = [
-        ["Format Version", `v${meta.version}`],
-        ["Created By", meta.created_by || "Unknown"],
-        ["Row Groups", String(meta.num_row_groups)],
-        ["Total Rows", formatInt(meta.num_rows)],
-      ];
-      if (Array.isArray(meta.key_value_metadata) && meta.key_value_metadata.length > 0) {
-        items.push(["KV Metadata", `${meta.key_value_metadata.length} entries`]);
-      }
+      els.schemaNestedBadge.textContent = meta.has_nested_schema ? "DREMEL NESTED" : "FLAT COLUMNAR";
+      els.schemaNestedBadge.className = meta.has_nested_schema ? "pill pill-teal" : "pill pill-accent";
 
+      const items = [
+        ["Format", `Parquet v${meta.version}`],
+        ["Created By", meta.created_by || "Unknown"],
+        ["Bloom Chunks", String(meta.bloom_filter_chunks)],
+        ["PageIdx Chunks", String(meta.page_index_chunks)],
+      ];
       els.fileMetaStrip.innerHTML = items
         .map(([k, v]) => `<div class="meta-kv"><span class="meta-k">${escapeHtml(k)}:</span><span class="meta-v">${escapeHtml(v)}</span></div>`)
         .join("");
-
       els.schemaTreePre.textContent = meta.schema_tree || "";
+
+      const rg0Cols = (meta.row_groups && meta.row_groups[0] && meta.row_groups[0].columns) || [];
+      els.schemaDetailBody.innerHTML = meta.columns
+        .map((c, idx) => {
+          const cc = rg0Cols[idx];
+          const idxBadges =
+            (cc && cc.has_bloom_filter ? `<span class="mini-badge mini-bf">SBBF</span>` : "") +
+            (cc && cc.has_page_index && cc.page_index ? `<span class="mini-badge mini-pi">${cc.page_index.num_pages}p · ${cc.page_index.boundary_order}</span>` : "");
+          return `<tr>
+            <td><strong>${escapeHtml(c.dotted_name)}</strong></td>
+            <td>${escapeHtml(c.physical_type)}</td>
+            <td>${c.logical_type ? `<span class="type-tag type-tag-logical">${escapeHtml(c.logical_type)}</span>` : "—"}</td>
+            <td class="cell-num">D=${c.max_def_level} / R=${c.max_rep_level}</td>
+            <td>${idxBadges || "—"}</td>
+          </tr>`;
+        })
+        .join("");
+
+      if (meta.has_nested_schema && state.nestedData && state.nestedData.ok) {
+        els.dremelRightTitle.textContent = "Reassembled Dremel Nested Records (Struct / List / Map)";
+        els.dremelRightBadge.textContent = `${state.nestedData.returned_rows} / ${state.nestedData.total_rows} rows`;
+        els.dremelRightBody.innerHTML =
+          `<div class="nested-cards">` +
+          state.nestedData.rows
+            .map(
+              (rec, i) => `
+              <div class="nested-record">
+                <div class="nested-record-hdr">
+                  <span>Record #${i + 1}</span>
+                  <span class="pill pill-teal">Dremel Reassembled</span>
+                </div>
+                <pre class="nested-json-pre">${escapeHtml(JSON.stringify(rec, null, 2))}</pre>
+              </div>`
+            )
+            .join("") +
+          `</div>`;
+      } else {
+        els.dremelRightTitle.textContent = "Page Index (ColumnIndex + OffsetIndex) Layout — RG #0";
+        const piCols = rg0Cols.filter((c) => c.has_page_index && c.page_index);
+        els.dremelRightBadge.textContent = `${piCols.length} indexed cols`;
+        if (piCols.length === 0) {
+          els.dremelRightBody.innerHTML = `<div class="empty-state"><div class="empty-state-title">No Page Index in this file</div><div>Load Analytics (Zstd+Bloom) or Telemetry to inspect multi-page ColumnIndex &amp; OffsetIndex metadata.</div></div>`;
+        } else {
+          els.dremelRightBody.innerHTML =
+            `<div class="nested-cards">` +
+            piCols
+              .slice(0, 6)
+              .map((cc) => {
+                const pi = cc.page_index;
+                const pRows = pi.pages
+                  .map(
+                    (p) =>
+                      `<tr><td>P#${p.page_index}</td><td class="cell-num">row ${p.first_row_index}</td><td>${escapeHtml(p.min ?? "NULL")} .. ${escapeHtml(p.max ?? "NULL")}</td><td class="cell-num">${formatBytes(p.compressed_page_size)}</td></tr>`
+                  )
+                  .join("");
+                return `
+                  <div class="nested-record">
+                    <div class="nested-record-hdr">
+                      <span>${escapeHtml(cc.name)} (${pi.num_pages} pages · ${pi.boundary_order})</span>
+                      ${cc.has_bloom_filter ? `<span class="pill pill-teal">SBBF ${cc.bloom_filter_length} B</span>` : ""}
+                    </div>
+                    <table class="data-table"><tbody>${pRows}</tbody></table>
+                  </div>`;
+              })
+              .join("") +
+            `</div>`;
+        }
+      }
     }
 
-    function renderCsvTab() {
-      const csv = state.queryResult.csv || "";
-      const lines = csv ? csv.trimEnd().split("\n").length : 0;
-      els.csvStatsText.textContent = `${formatInt(lines)} lines · ${formatBytes(new TextEncoder().encode(csv).length)}`;
-      els.csvPre.textContent = csv;
+    function renderHorizontalBarSvg(container, items, valueFormatter, barClass = "bar-fill") {
+      if (!items || items.length === 0) {
+        container.innerHTML = `<div class="empty-state">No numeric data to chart.</div>`;
+        return;
+      }
+      const maxVal = Math.max(...items.map((it) => Math.abs(it.value)), 1e-9);
+      const rowH = 34;
+      const labelW = 132;
+      const valW = 104;
+      const chartW = 360;
+      const totalW = labelW + chartW + valW + 20;
+      const totalH = items.length * rowH + 16;
+
+      const rowsSvg = items
+        .map((it, idx) => {
+          const y = 8 + idx * rowH;
+          const w = Math.max(4, (Math.abs(it.value) / maxVal) * chartW);
+          const lbl = it.label.length > 16 ? it.label.slice(0, 15) + "…" : it.label;
+          return `
+            <text x="${labelW - 10}" y="${y + 18}" text-anchor="end" class="bar-label">${escapeHtml(lbl)}</text>
+            <rect x="${labelW}" y="${y + 4}" width="${chartW}" height="20" rx="4" class="bar-track" />
+            <rect x="${labelW}" y="${y + 4}" width="${w.toFixed(1)}" height="20" rx="4" class="${it.barClass || barClass}" />
+            <text x="${labelW + chartW + 10}" y="${y + 18}" class="bar-val">${escapeHtml(valueFormatter(it))}</text>
+          `;
+        })
+        .join("");
+
+      container.innerHTML = `<svg viewBox="0 0 ${totalW} ${totalH}" width="100%" style="max-height: 360px; display: block;">${rowsSvg}</svg>`;
+    }
+
+    function renderGroupBy() {
+      const gb = state.groupByResult;
+      if (!gb) return;
+      const { parsed, elapsed, keyCol, metricAlias } = gb;
+      const cols = parsed.columns || [];
+      const rows = parsed.rows || [];
+      els.gbStatsPill.textContent = `${rows.length} groups · ${elapsed.toFixed(2)} ms`;
+      els.gbChartTitle.textContent = `${metricAlias} by ${keyCol}`;
+      els.gbChartMetricPill.textContent = `Top ${Math.min(rows.length, 12)} groups`;
+
+      els.gbHead.innerHTML =
+        `<tr>` +
+        cols.map((c, idx) => `<th${idx > 0 ? ' class="cell-num"' : ""}>${escapeHtml(c.name)}<span class="th-type">${escapeHtml(c.type)}</span></th>`).join("") +
+        `</tr>`;
+
+      els.gbBody.innerHTML = rows
+        .map(
+          (r) =>
+            `<tr>` +
+            cols
+              .map((c, idx) => {
+                const v = r[c.name];
+                const txt = v === null || v === undefined ? `<span class="cell-null">NULL</span>` : typeof v === "number" && !Number.isInteger(v) ? v.toFixed(2) : escapeHtml(String(v));
+                return `<td${idx > 0 ? ' class="cell-num"' : ""}>${txt}</td>`;
+              })
+              .join("") +
+            `</tr>`
+        )
+        .join("");
+
+      const chartItems = rows.slice(0, 12).map((r) => ({
+        label: r[keyCol] === null || r[keyCol] === undefined ? "NULL" : String(r[keyCol]),
+        value: Number(r[metricAlias] || 0),
+      }));
+      renderHorizontalBarSvg(
+        els.gbChartBox,
+        chartItems,
+        (it) => (Number.isInteger(it.value) ? formatInt(it.value) : it.value.toFixed(2)),
+        "bar-fill"
+      );
+    }
+
+    function renderCodecBenchmark() {
+      const results = state.codecBenchResults;
+      if (!results) return;
+      const best = [...results].sort((a, b) => a.bytes - b.bytes)[0];
+      els.codecBestPill.textContent = `Smallest: ${best.codec} (${best.ratio.toFixed(2)}x)`;
+      els.codecRowsPill.textContent = `${formatInt(state.inspect.num_rows)} rows`;
+      els.codecBenchStatus.textContent = `All 5 pure-MoonBit codecs encoded, decoded & verified in-browser`;
+
+      els.codecTableBody.innerHTML = results
+        .map(
+          (r) => `<tr>
+            <td><strong>${escapeHtml(r.codec)}</strong></td>
+            <td class="cell-num">${formatBytes(r.bytes)}</td>
+            <td class="cell-num">${r.ratio.toFixed(2)}x</td>
+            <td class="cell-num">${r.encMs.toFixed(2)} ms</td>
+            <td class="cell-num">${r.decMs.toFixed(2)} ms</td>
+            <td>${r.verified ? `<span class="pill pill-emerald">VERIFIED</span>` : `<span class="pill pill-amber">ERR</span>`}</td>
+          </tr>`
+        )
+        .join("");
+
+      const chartItems = results.map((r) => ({
+        label: r.codec,
+        value: r.bytes,
+        ratio: r.ratio,
+        barClass: r.codec === "ZSTD" ? "bar-fill-teal" : r.codec === "LZ4_RAW" ? "bar-fill-emerald" : "bar-fill",
+      }));
+      renderHorizontalBarSvg(
+        els.codecChartBox,
+        chartItems,
+        (it) => `${formatBytes(it.value)} (${it.ratio.toFixed(2)}x)`
+      );
     }
 
     function renderAll() {
@@ -1904,29 +2213,26 @@
       renderSchemaSelector();
       renderRowGroups();
       renderDataTable();
-      renderSchemaTreeTab();
-      renderCsvTab();
+      renderSchemaAndDremelTab();
     }
 
     // Event Wiring
-    els.closeProtocolBanner.addEventListener("click", () => {
-      els.fileProtocolBanner.classList.remove("visible");
-    });
+    els.closeProtocolBanner.addEventListener("click", () => els.fileProtocolBanner.classList.remove("visible"));
     els.closeErrorBanner.addEventListener("click", clearError);
-
     for (const pill of els.demoPills) {
       pill.addEventListener("click", () => loadDemo(pill.dataset.demo));
+    }
+    for (const tab of els.navTabs) {
+      tab.addEventListener("click", () => switchStudioTab(tab.dataset.studioTab));
     }
 
     els.openFileBtn.addEventListener("click", () => els.fileInput.click());
     els.fileInput.addEventListener("change", async (e) => {
       const file = e.target.files && e.target.files[0];
       if (!file) return;
-      const buf = await file.arrayBuffer();
-      loadParquetBytes(new Uint8Array(buf), file.name, null);
+      loadParquetBytes(new Uint8Array(await file.arrayBuffer()), file.name, null);
       els.fileInput.value = "";
     });
-
     els.downloadBtn.addEventListener("click", () => {
       if (!state.bytes) return;
       const blob = new Blob([state.bytes], { type: "application/vnd.apache.parquet" });
@@ -1940,119 +2246,87 @@
       URL.revokeObjectURL(url);
     });
 
-    // Drag & Drop anywhere on window
     let dragDepth = 0;
-    window.addEventListener("dragenter", (e) => {
-      e.preventDefault();
-      dragDepth++;
-      els.dropOverlay.classList.add("active");
-    });
-    window.addEventListener("dragover", (e) => {
-      e.preventDefault();
-    });
-    window.addEventListener("dragleave", () => {
-      dragDepth = Math.max(0, dragDepth - 1);
-      if (dragDepth === 0) els.dropOverlay.classList.remove("active");
-    });
+    window.addEventListener("dragenter", (e) => { e.preventDefault(); dragDepth++; els.dropOverlay.classList.add("active"); });
+    window.addEventListener("dragover", (e) => { e.preventDefault(); });
+    window.addEventListener("dragleave", () => { dragDepth = Math.max(0, dragDepth - 1); if (dragDepth === 0) els.dropOverlay.classList.remove("active"); });
     window.addEventListener("drop", async (e) => {
       e.preventDefault();
       dragDepth = 0;
       els.dropOverlay.classList.remove("active");
       const file = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
       if (!file) return;
-      const buf = await file.arrayBuffer();
-      loadParquetBytes(new Uint8Array(buf), file.name, null);
+      loadParquetBytes(new Uint8Array(await file.arrayBuffer()), file.name, null);
     });
 
-    // Column projection quick actions
     els.selectAllColsBtn.addEventListener("click", () => {
       if (!state.inspect) return;
       state.selectedCols = new Set(state.inspect.columns.map((c) => c.dotted_name));
       runQuery();
     });
-    els.selectMinimalColsBtn.addEventListener("click", () => {
+    els.selectTopColsBtn.addEventListener("click", () => {
       if (!state.inspect) return;
-      state.selectedCols = new Set(state.inspect.columns.slice(0, 3).map((c) => c.dotted_name));
+      state.selectedCols = new Set(state.inspect.columns.slice(0, 4).map((c) => c.dotted_name));
       runQuery();
     });
 
-    // Query bar controls
     els.filterOp.addEventListener("change", () => {
       const isNullOp = els.filterOp.value === "is_null" || els.filterOp.value === "is_not_null";
       els.filterVal.disabled = isNullOp;
       if (isNullOp) els.filterVal.value = "";
     });
 
-    function submitFilterFromInputs() {
+    function submitQueryInputs() {
       const col = els.filterCol.value;
       const op = els.filterOp.value;
       const value = els.filterVal.value;
-      if (op !== "is_null" && op !== "is_not_null" && value.trim() === "") {
-        state.predicate = null;
-      } else {
-        state.predicate = { col, op, value };
-      }
+      state.predicate = op !== "is_null" && op !== "is_not_null" && value.trim() === "" ? null : { col, op, value };
+      const sc = els.sortCol.value;
+      state.sortSpec = sc ? { col: sc, asc: els.sortDir.value === "asc" } : null;
       state.activePresetIndex = -1;
       renderPresets();
       runQuery();
     }
 
-    els.runQueryBtn.addEventListener("click", submitFilterFromInputs);
-    els.filterVal.addEventListener("keydown", (e) => {
-      if (e.key === "Enter") submitFilterFromInputs();
-    });
+    els.runQueryBtn.addEventListener("click", submitQueryInputs);
+    els.filterVal.addEventListener("keydown", (e) => { if (e.key === "Enter") submitQueryInputs(); });
+    els.sortCol.addEventListener("change", submitQueryInputs);
+    els.sortDir.addEventListener("change", submitQueryInputs);
 
     els.resetQueryBtn.addEventListener("click", () => {
       if (!state.inspect) return;
       state.predicate = null;
+      state.sortSpec = null;
       state.activePresetIndex = -1;
       els.filterVal.value = "";
-      els.filterOp.value = ">=";
+      els.filterOp.value = "=";
       els.filterVal.disabled = false;
+      els.sortCol.value = "";
       state.selectedCols = new Set(state.inspect.columns.map((c) => c.dotted_name));
       renderPresets();
       runQuery();
     });
 
-    // Tabs
-    for (const btn of els.tabBtns) {
-      btn.addEventListener("click", () => {
-        const tab = btn.dataset.tab;
-        state.activeTab = tab;
-        for (const b of els.tabBtns) b.classList.toggle("active", b === btn);
-        els.panelTable.classList.toggle("active", tab === "table");
-        els.panelSchema.classList.toggle("active", tab === "schema");
-        els.panelCsv.classList.toggle("active", tab === "csv");
-      });
-    }
-
-    // CSV actions
-    els.copyCsvBtn.addEventListener("click", async () => {
-      const csv = state.queryResult ? state.queryResult.csv : "";
-      try {
-        await navigator.clipboard.writeText(csv);
-        const orig = els.copyCsvBtn.textContent;
-        els.copyCsvBtn.textContent = "Copied!";
-        setTimeout(() => { els.copyCsvBtn.textContent = orig; }, 1400);
-      } catch {
-        showError("Clipboard permission denied — select and copy from the CSV panel manually.");
-      }
-    });
-
-    els.downloadCsvBtn.addEventListener("click", () => {
+    els.exportCsvBtn.addEventListener("click", () => {
       if (!state.queryResult) return;
-      const blob = new Blob([state.queryResult.csv], { type: "text/csv;charset=utf-8" });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = (state.fileName || "export").replace(/\.parquet$/i, "") + ".csv";
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
-      URL.revokeObjectURL(url);
+      downloadText(state.queryResult.csv, (state.fileName || "query").replace(/\.parquet$/i, "") + ".csv", "text/csv;charset=utf-8");
+    });
+    els.exportJsonBtn.addEventListener("click", () => {
+      if (!state.queryResult) return;
+      downloadText(state.queryResult.json || JSON.stringify(state.queryResult.rows, null, 2), (state.fileName || "query").replace(/\.parquet$/i, "") + ".json", "application/json;charset=utf-8");
     });
 
-    // Bootstrap MoonBit compiled ES Module
+    els.runGroupByBtn.addEventListener("click", runGroupBy);
+    els.exportGbCsvBtn.addEventListener("click", () => {
+      if (!state.groupByResult) return;
+      downloadText(state.groupByResult.parsed.csv, "groupby_result.csv", "text/csv;charset=utf-8");
+    });
+    els.exportGbJsonBtn.addEventListener("click", () => {
+      if (!state.groupByResult) return;
+      downloadText(state.groupByResult.parsed.json, "groupby_result.json", "application/json;charset=utf-8");
+    });
+    els.runCodecBenchBtn.addEventListener("click", runCodecBenchmark);
+
     async function bootstrap() {
       if (window.location.protocol === "file:") {
         els.fileProtocolBanner.classList.add("visible");
@@ -2060,15 +2334,12 @@
       try {
         const mod = await import("../_build/js/release/build/js_api/js_api.js");
         state.api = mod;
-        loadDemo("telemetry");
+        loadDemo("analytics");
       } catch (err) {
-        if (window.location.protocol === "file:") {
-          els.fileProtocolBanner.classList.add("visible");
-        }
+        if (window.location.protocol === "file:") els.fileProtocolBanner.classList.add("visible");
         showError(
           `Could not load MoonParquet ES module (../_build/js/release/build/js_api/js_api.js). ` +
-          `Ensure you ran "moon build --target js --release" and opened via an HTTP server (e.g. "npx serve ." or "python -m http.server 8080"). ` +
-          `Details: ${err instanceof Error ? err.message : String(err)}`
+          `Run "moon build --target js --release" and open via an HTTP server. Details: ${err instanceof Error ? err.message : String(err)}`
         );
       }
     }

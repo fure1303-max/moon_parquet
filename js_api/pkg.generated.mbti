@@ -2,11 +2,17 @@
 package "fure1303/moon_parquet/js_api"
 
 // Values
+pub fn decode_parquet_row_count(Bytes) -> Int32
+
 pub fn generate_demo_parquet(String) -> Bytes
+
+pub fn inspect_nested_parquet_json(Bytes, Int32) -> String
 
 pub fn inspect_parquet_json(Bytes) -> String
 
 pub fn query_parquet_json(Bytes, String) -> String
+
+pub fn reencode_parquet_codec(Bytes, String) -> Bytes
 
 pub fn write_parquet_from_json(String) -> Bytes
 

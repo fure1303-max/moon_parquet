@@ -1,6 +1,8 @@
 import {
   "fure1303/moon_parquet" @pq,
   "fure1303/moon_parquet/compression",
+  "fure1303/moon_parquet/format",
+  "moonbitlang/core/env",
 }
 
 pkgtype(kind: "executable")

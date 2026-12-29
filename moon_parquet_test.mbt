@@ -477,3 +477,386 @@ test "validation and error handling" {
   assert_eq(res.stats.row_groups_scanned, 2)
   assert_eq(res.table.num_rows(), 2)
 }
+
+///|
+test "group_by single key with all 6 AggOps and deterministic first-seen order" {
+  let table = @moon_parquet.TableBuilder::new()
+    .add_string(
+      "region",
+      [Some("eu"), Some("us"), Some("eu"), Some("ap"), Some("us"), Some("eu")],
+      nullable=false,
+    )
+    .add_int32(
+      "hits",
+      [Some(10), Some(5), None, Some(20), Some(15), Some(30)],
+      nullable=true,
+    )
+    .add_double(
+      "latency",
+      [Some(12.5), Some(40.0), Some(27.5), None, Some(60.0), Some(20.0)],
+      nullable=true,
+    )
+    .add_string(
+      "tag",
+      [Some("beta"), Some("z"), Some("alpha"), None, Some("a"), Some("gamma")],
+      nullable=true,
+    )
+    .build()
+
+  let agg = table.group_by(["region"], [
+    @moon_parquet.AggSpec::count("rows"),
+    @moon_parquet.AggSpec::count_non_null("hits", "non_null_hits"),
+    @moon_parquet.AggSpec::sum("hits", "total_hits"),
+    @moon_parquet.AggSpec::avg("latency", "avg_latency"),
+    @moon_parquet.AggSpec::min("latency", "min_latency"),
+    @moon_parquet.AggSpec::max("latency", "max_latency"),
+    @moon_parquet.AggSpec::min("tag", "min_tag"),
+    @moon_parquet.AggSpec::max("tag", "max_tag"),
+  ])
+
+  // Deterministic first-seen group order: eu, us, ap
+  assert_eq(agg.num_rows(), 3)
+  assert_eq(agg.column_names(), [
+    "region", "rows", "non_null_hits", "total_hits", "avg_latency", "min_latency",
+    "max_latency", "min_tag", "max_tag",
+  ])
+
+  // Row 0: eu -> rows=3, non_null_hits=2, total_hits=40, avg_latency=20.0, min=12.5, max=27.5, tag alpha..gamma
+  assert_eq(agg.row(0), [
+    @moon_parquet.Value::String("eu"),
+    @moon_parquet.Value::Int64(3L),
+    @moon_parquet.Value::Int64(2L),
+    @moon_parquet.Value::Int64(40L),
+    @moon_parquet.Value::Double(20.0),
+    @moon_parquet.Value::Double(12.5),
+    @moon_parquet.Value::Double(27.5),
+    @moon_parquet.Value::String("alpha"),
+    @moon_parquet.Value::String("gamma"),
+  ])
+
+  // Row 1: us -> rows=2, non_null_hits=2, total_hits=20, avg_latency=50.0, min=40.0, max=60.0, tag a..z
+  assert_eq(agg.row(1), [
+    @moon_parquet.Value::String("us"),
+    @moon_parquet.Value::Int64(2L),
+    @moon_parquet.Value::Int64(2L),
+    @moon_parquet.Value::Int64(20L),
+    @moon_parquet.Value::Double(50.0),
+    @moon_parquet.Value::Double(40.0),
+    @moon_parquet.Value::Double(60.0),
+    @moon_parquet.Value::String("a"),
+    @moon_parquet.Value::String("z"),
+  ])
+
+  // Row 2: ap -> all-null latency & tag produce Null, Count=1, CountNonNull(hits)=1
+  assert_eq(agg.row(2), [
+    @moon_parquet.Value::String("ap"),
+    @moon_parquet.Value::Int64(1L),
+    @moon_parquet.Value::Int64(1L),
+    @moon_parquet.Value::Int64(20L),
+    @moon_parquet.Value::Null,
+    @moon_parquet.Value::Null,
+    @moon_parquet.Value::Null,
+    @moon_parquet.Value::Null,
+    @moon_parquet.Value::Null,
+  ])
+}
+
+///|
+test "group_by multi-key across Bool/Int32/Int64/String/Null and all-null group" {
+  let table = @moon_parquet.TableBuilder::new()
+    .add_bool(
+      "active",
+      [Some(true), Some(true), Some(false), None, None, Some(true)],
+      nullable=true,
+    )
+    .add_int32(
+      "bucket",
+      [Some(1), Some(1), Some(2), None, None, Some(1)],
+      nullable=true,
+    )
+    .add_int64(
+      "tenant",
+      [Some(100L), Some(100L), Some(200L), Some(300L), Some(300L), Some(100L)],
+      nullable=true,
+    )
+    .add_string(
+      "tag",
+      [Some("a;b"), Some("a;b"), Some("NULL"), None, None, Some("a;b")],
+      nullable=true,
+    )
+    .add_int64(
+      "amount",
+      [Some(10L), Some(25L), None, None, None, Some(15L)],
+      nullable=true,
+    )
+    .add_float(
+      "weight",
+      [
+        Some(Float::from_double(1.5)),
+        Some(Float::from_double(2.5)),
+        None,
+        None,
+        None,
+        Some(Float::from_double(5.0)),
+      ],
+      nullable=true,
+    )
+    .build()
+
+  let grouped = table.group_by(["active", "bucket", "tenant", "tag"], [
+    @moon_parquet.AggSpec::count("cnt"),
+    @moon_parquet.AggSpec::count_non_null("amount", "amt_nn"),
+    @moon_parquet.AggSpec::sum("amount", "amt_sum"),
+    @moon_parquet.AggSpec::avg("weight", "avg_w"),
+    @moon_parquet.AggSpec::min("weight", "min_w"),
+    @moon_parquet.AggSpec::max("weight", "max_w"),
+  ])
+
+  assert_eq(grouped.num_rows(), 3)
+  // Group 0: (true, 1, 100L, "a;b") -> 3 rows, amount sum=50L, avg_w=3.0, min_w=1.5, max_w=5.0
+  assert_eq(grouped.row(0), [
+    @moon_parquet.Value::Bool(true),
+    @moon_parquet.Value::Int32(1),
+    @moon_parquet.Value::Int64(100L),
+    @moon_parquet.Value::String("a;b"),
+    @moon_parquet.Value::Int64(3L),
+    @moon_parquet.Value::Int64(3L),
+    @moon_parquet.Value::Int64(50L),
+    @moon_parquet.Value::Double(3.0),
+    @moon_parquet.Value::Float(Float::from_double(1.5)),
+    @moon_parquet.Value::Float(Float::from_double(5.0)),
+  ])
+  // Group 1: (false, 2, 200L, "NULL") -> 1 row, all nulls
+  assert_eq(grouped.row(1), [
+    @moon_parquet.Value::Bool(false),
+    @moon_parquet.Value::Int32(2),
+    @moon_parquet.Value::Int64(200L),
+    @moon_parquet.Value::String("NULL"),
+    @moon_parquet.Value::Int64(1L),
+    @moon_parquet.Value::Int64(0L),
+    @moon_parquet.Value::Null,
+    @moon_parquet.Value::Null,
+    @moon_parquet.Value::Null,
+    @moon_parquet.Value::Null,
+  ])
+  // Group 2: (Null, Null, 300L, Null) -> 2 rows, all nulls
+  assert_eq(grouped.row(2), [
+    @moon_parquet.Value::Null,
+    @moon_parquet.Value::Null,
+    @moon_parquet.Value::Int64(300L),
+    @moon_parquet.Value::Null,
+    @moon_parquet.Value::Int64(2L),
+    @moon_parquet.Value::Int64(0L),
+    @moon_parquet.Value::Null,
+    @moon_parquet.Value::Null,
+    @moon_parquet.Value::Null,
+    @moon_parquet.Value::Null,
+  ])
+}
+
+///|
+test "group_by empty table, global aggregation, and validation errors" {
+  // Empty table with group_cols -> 0 rows with proper output schema
+  let empty = @moon_parquet.TableBuilder::new()
+    .add_string("k", [], nullable=true)
+    .add_int32("v", [], nullable=true)
+    .build()
+  let empty_grouped = empty.group_by(["k"], [
+    @moon_parquet.AggSpec::count("n"),
+    @moon_parquet.AggSpec::sum("v", "s"),
+    @moon_parquet.AggSpec::avg("v", "a"),
+    @moon_parquet.AggSpec::min("v", "mn"),
+    @moon_parquet.AggSpec::max("v", "mx"),
+  ])
+  assert_eq(empty_grouped.num_rows(), 0)
+  assert_eq(empty_grouped.column_names(), ["k", "n", "s", "a", "mn", "mx"])
+
+  // Empty table with global aggregation (group_cols = []) -> 1 row (SQL semantics)
+  let empty_global = empty.group_by([], [
+    @moon_parquet.AggSpec::count("n"),
+    @moon_parquet.AggSpec::count_non_null("v", "nn"),
+    @moon_parquet.AggSpec::sum("v", "s"),
+    @moon_parquet.AggSpec::avg("v", "a"),
+  ])
+  assert_eq(empty_global.num_rows(), 1)
+  assert_eq(empty_global.row(0), [
+    @moon_parquet.Value::Int64(0L),
+    @moon_parquet.Value::Int64(0L),
+    @moon_parquet.Value::Null,
+    @moon_parquet.Value::Null,
+  ])
+
+  // Non-empty global aggregation (group_cols = [])
+  let sample = @moon_parquet.TableBuilder::new()
+    .add_string("k", [Some("x"), Some("y"), Some("x")], nullable=false)
+    .add_int32("v", [Some(10), None, Some(30)], nullable=true)
+    .build()
+  let global_agg = sample.group_by([], [
+    @moon_parquet.AggSpec::count("n"),
+    @moon_parquet.AggSpec::count_non_null("v", "nn"),
+    @moon_parquet.AggSpec::sum("v", "s"),
+    @moon_parquet.AggSpec::avg("v", "a"),
+    @moon_parquet.AggSpec::min("v", "mn"),
+    @moon_parquet.AggSpec::max("v", "mx"),
+  ])
+  assert_eq(global_agg.num_rows(), 1)
+  assert_eq(global_agg.row(0), [
+    @moon_parquet.Value::Int64(3L),
+    @moon_parquet.Value::Int64(2L),
+    @moon_parquet.Value::Int64(40L),
+    @moon_parquet.Value::Double(20.0),
+    @moon_parquet.Value::Int32(10),
+    @moon_parquet.Value::Int32(30),
+  ])
+
+  // Error: missing group column
+  let err_gcol : Result[@moon_parquet.Table, @moon_parquet.ParquetError] = Ok(
+    sample.group_by(["missing"], [@moon_parquet.AggSpec::count("n")]),
+  ) catch {
+    e => Err(e)
+  }
+  assert_true(
+    err_gcol is Err(@moon_parquet.ParquetError::ColumnNotFound("missing")),
+  )
+
+  // Error: Sum on non-numeric column
+  let err_sum : Result[@moon_parquet.Table, @moon_parquet.ParquetError] = Ok(
+    sample.group_by(["k"], [@moon_parquet.AggSpec::sum("k", "bad_sum")]),
+  ) catch {
+    e => Err(e)
+  }
+  assert_true(err_sum is Err(@moon_parquet.ParquetError::InvalidArgument(_)))
+
+  // Error: duplicate alias matching group column
+  let err_dup : Result[@moon_parquet.Table, @moon_parquet.ParquetError] = Ok(
+    sample.group_by(["k"], [@moon_parquet.AggSpec::count("k")]),
+  ) catch {
+    e => Err(e)
+  }
+  assert_true(err_dup is Err(@moon_parquet.ParquetError::SchemaMismatch(_)))
+
+  // Error: empty group_cols and empty aggs
+  let err_empty : Result[@moon_parquet.Table, @moon_parquet.ParquetError] = Ok(
+    sample.group_by([], []),
+  ) catch {
+    e => Err(e)
+  }
+  assert_true(err_empty is Err(@moon_parquet.ParquetError::InvalidArgument(_)))
+}
+
+///|
+test "end-to-end pipeline: write_parquet -> pushdown+projection -> group_by -> write_parquet" {
+  // 3 row groups of 4 rows each with disjoint score ranges so RG0 is pruned
+  let regions : Array[String?] = [
+    Some("us"),
+    Some("eu"),
+    Some("us"),
+    Some("eu"),
+    Some("us"),
+    Some("eu"),
+    Some("ap"),
+    Some("us"),
+    Some("eu"),
+    Some("ap"),
+    Some("ap"),
+    Some("us"),
+  ]
+  let scores : Array[Double?] = [
+    Some(10.0),
+    Some(12.0),
+    Some(15.0),
+    Some(18.0),
+    Some(60.0),
+    Some(70.0),
+    Some(80.0),
+    Some(90.0),
+    Some(100.0),
+    Some(110.0),
+    Some(120.0),
+    Some(130.0),
+  ]
+  let notes : Array[String?] = [
+    Some("n0"),
+    Some("n1"),
+    Some("n2"),
+    Some("n3"),
+    Some("n4"),
+    Some("n5"),
+    Some("n6"),
+    Some("n7"),
+    Some("n8"),
+    Some("n9"),
+    Some("n10"),
+    Some("n11"),
+  ]
+  let raw = @moon_parquet.TableBuilder::new()
+    .add_string("region", regions, nullable=false)
+    .add_double("score", scores, nullable=false)
+    .add_string("note", notes, nullable=false)
+    .build()
+
+  let raw_bytes = @moon_parquet.write_parquet(raw, config={
+    ..@moon_parquet.WriterConfig::default(),
+    codec: @compression.Codec::Snappy,
+    row_group_size: 4,
+    write_statistics: true,
+  })
+
+  // Pushdown score >= 50.0 prunes RG0 (max=18.0) and projects only 2 of 3 cols
+  let query = @moon_parquet.read_parquet_with_options(raw_bytes, {
+    columns: Some(["region", "score"]),
+    predicate: Some(
+      @moon_parquet.Predicate::Gte("score", @moon_parquet.Value::Double(50.0)),
+    ),
+    max_rows: None,
+  })
+  assert_eq(query.stats.row_groups_pruned, 1)
+  assert_eq(query.stats.row_groups_scanned, 2)
+  assert_eq(query.stats.columns_projected, 2)
+  assert_eq(query.table.num_rows(), 8)
+
+  let summary = query.table.group_by(["region"], [
+    @moon_parquet.AggSpec::count("n"),
+    @moon_parquet.AggSpec::sum("score", "total_score"),
+    @moon_parquet.AggSpec::avg("score", "avg_score"),
+    @moon_parquet.AggSpec::max("score", "max_score"),
+  ])
+  assert_eq(summary.num_rows(), 3)
+  // First-seen among rows 4..11: us (60,90,130), eu (70,100), ap (80,110,120)
+  assert_eq(summary.row(0), [
+    @moon_parquet.Value::String("us"),
+    @moon_parquet.Value::Int64(3L),
+    @moon_parquet.Value::Double(280.0),
+    @moon_parquet.Value::Double(280.0 / 3.0),
+    @moon_parquet.Value::Double(130.0),
+  ])
+  assert_eq(summary.row(1), [
+    @moon_parquet.Value::String("eu"),
+    @moon_parquet.Value::Int64(2L),
+    @moon_parquet.Value::Double(170.0),
+    @moon_parquet.Value::Double(85.0),
+    @moon_parquet.Value::Double(100.0),
+  ])
+  assert_eq(summary.row(2), [
+    @moon_parquet.Value::String("ap"),
+    @moon_parquet.Value::Int64(3L),
+    @moon_parquet.Value::Double(310.0),
+    @moon_parquet.Value::Double(310.0 / 3.0),
+    @moon_parquet.Value::Double(120.0),
+  ])
+
+  // Verify formatting & Parquet round-trip persistence of aggregated result
+  assert_true(summary.pretty_table().contains("total_score (DOUBLE)"))
+  assert_true(
+    summary.to_csv().contains("region,n,total_score,avg_score,max_score"),
+  )
+  assert_true(summary.to_json().contains("\"region\":\"eu\""))
+
+  let summary_bytes = @moon_parquet.write_parquet(summary, config={
+    ..@moon_parquet.WriterConfig::default(),
+    codec: @compression.Codec::Snappy,
+    write_statistics: true,
+  })
+  let roundtrip = @moon_parquet.read_parquet(summary_bytes)
+  assert_eq(roundtrip, summary)
+}

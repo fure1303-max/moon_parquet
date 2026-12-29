@@ -37,6 +37,29 @@ pub fn ParquetError::to_string(Self) -> String
 
 // Types and methods
 #derive(Eq, @debug.Debug)
+pub(all) enum AggOp {
+  Count
+  CountNonNull
+  Sum
+  Avg
+  Min
+  Max
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct AggSpec {
+  column : String
+  op : AggOp
+  alias_name : String
+}
+pub fn AggSpec::avg(String, String) -> Self
+pub fn AggSpec::count(String) -> Self
+pub fn AggSpec::count_non_null(String, String) -> Self
+pub fn AggSpec::max(String, String) -> Self
+pub fn AggSpec::min(String, String) -> Self
+pub fn AggSpec::sum(String, String) -> Self
+
+#derive(Eq, @debug.Debug)
 pub(all) struct Column {
   name : String
   nullable : Bool
@@ -127,6 +150,7 @@ pub fn Table::column(Self, String) -> Column?
 pub fn Table::column_names(Self) -> Array[String]
 pub fn Table::describe(Self) -> String
 pub fn Table::filter(Self, Predicate) -> Self
+pub fn Table::group_by(Self, Array[String], Array[AggSpec]) -> Self raise ParquetError
 pub fn Table::num_columns(Self) -> Int32
 pub fn Table::num_rows(Self) -> Int32
 pub fn Table::pretty_table(Self, max_rows? : Int32) -> String

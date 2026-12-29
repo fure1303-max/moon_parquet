@@ -20,7 +20,7 @@
 - **From-scratch Apache Thrift Compact Protocol** (`thrift`) for file footers, schemas, column chunk metadata, page headers, and statistics.
 - **Pure-MoonBit Snappy & Gzip (RFC 1952 / DEFLATE RFC 1951)** compression & decompression (`compression`).
 - **Complete Parquet V1 & V2 Encoding Suite** (`encoding`): `PLAIN`, `RLE_DICTIONARY` / `PLAIN_DICTIONARY`, `RLE` / `BIT_PACKED`, `DELTA_BINARY_PACKED`, `DELTA_LENGTH_BYTE_ARRAY`, `DELTA_BYTE_ARRAY`, and `BYTE_STREAM_SPLIT`.
-- **Columnar Query Engine** (`moon_parquet`): true **Column Projection** (only reads requested column chunks) + **Row-Group Statistics Predicate Pushdown** (`can_prune_row_group` with `PARQUET-686` `column_orders` support) for up to **28.41x** query speedup.
+- **Columnar Query Engine** (`moon_parquet`): true **Column Projection** (only reads requested column chunks) + **Row-Group Statistics Predicate Pushdown** (`can_prune_row_group` with `PARQUET-686` `column_orders` support) for up to **28.41x** query speedup + **Columnar GroupBy Aggregations** (`Table::group_by` with `Count`, `CountNonNull`, `Sum`, `Avg`, `Min`, `Max`).
 - **100% Offline Browser Parquet Inspector** (`web/index.html`): drag-and-drop any local `.parquet` file, inspect row-group min/max statistics, toggle live column projection, run predicate pushdown queries, and export CSV directly in the browser via MoonBit's compiled ES module.
 
 ![MoonParquet Offline Browser Inspector — Live Column Projection & Row-Group Statistics Pushdown](docs/inspector-pushdown.png)
@@ -70,6 +70,7 @@
 | **Compression Codecs** | `UNCOMPRESSED`, `SNAPPY` (pure MoonBit), `GZIP` (pure MoonBit RFC 1951/1952 DEFLATE + CRC32) |
 | **Statistics & Ordering** | Per-column chunk `min_value` / `max_value` / `null_count`, `PARQUET-686` `column_orders` (`TYPE_DEFINED_ORDER`), UTF-8 unsigned byte comparison & NaN-safe float/double stats |
 | **Query Optimizations** | **Column Projection** (skip non-projected column chunks), **Row-Group Predicate Pushdown** (`=`, `!=`, `<`, `<=`, `>`, `>=`, `BETWEEN`, `IN`, `IS NULL`, `IS NOT NULL`, `AND`, `OR`, `NOT`), `max_rows` early termination |
+| **Columnar Aggregations** | Multi-key `Table::group_by` with deterministic first-seen key ordering, exact SQL `NULL` semantics, and 6 operators (`Count`, `CountNonNull`, `Sum`, `Avg`, `Min`, `Max`) outputting Parquet-writable `Table`s |
 | **Output & Inspection** | Zero-copy footer inspection (`read_metadata`), schema tree formatter, `pretty_table`, `describe`, `to_csv`, `to_json` |
 
 ---
@@ -139,11 +140,17 @@ fn example() -> Unit raise @pq.ParquetError {
     max_rows: Some(100),
   })
 
-  println(result.table.pretty_table())
+  // Aggregate by region (Count, Avg, Max) and print summary table
+  let summary = result.table.group_by(["region"], [
+    @pq.AggSpec::count("events"),
+    @pq.AggSpec::avg("temp_c", "avg_temp_c"),
+    @pq.AggSpec::max("temp_c", "max_temp_c"),
+  ])
+  println(summary.pretty_table())
 }
 ```
 
-### 2. Run Tests & CLI Demo
+### 2. Run Tests, CLI Demo & Examples
 
 ```bash
 # Typecheck with warnings denied
@@ -155,6 +162,9 @@ moon test --target js
 
 # Run built-in CLI telemetry demo (shows Snappy ratio, schema tree, RG pushdown, pretty table)
 moon run cmd/main --target js
+
+# Run end-to-end analytics pipeline example (Snappy Parquet -> Pushdown -> Table::group_by -> Parquet)
+moon run examples/analytics_pipeline --target js
 ```
 
 ### 3. Run PyArrow Interop Suite & Benchmarks
@@ -226,8 +236,9 @@ moon check --deny-warn
 moon test --target wasm
 moon test --target js
 
-# 2. 运行 CLI 演示程序
+# 2. 运行 CLI 演示程序与端到端聚合分析示例（列裁剪 + 谓词下推 + Table::group_by）
 moon run cmd/main --target js
+moon run examples/analytics_pipeline --target js
 
 # 3. 构建 JS 产物并运行 PyArrow 71 项双向互操作测试 & 性能基准
 moon build --target js --release

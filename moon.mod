@@ -1,6 +1,6 @@
 name = "fure1303/moon_parquet"
 
-version = "0.1.0"
+version = "0.2.0"
 
 readme = "README.md"
 
@@ -13,12 +13,15 @@ keywords = [
   "arrow",
   "columnar",
   "thrift",
+  "zstd",
+  "lz4",
   "snappy",
   "gzip",
-  "data",
+  "bloom-filter",
+  "dremel",
   "wasm",
 ]
 
 preferred_target = "wasm"
 
-description = "Pure-MoonBit zero-dependency Apache Parquet reader, writer, Thrift Compact codec, Snappy/Gzip compression, and columnar query engine (Wasm, JS, Native)."
+description = "Pure-MoonBit zero-dependency Apache Parquet v2 engine: Zstd/LZ4/Snappy/Gzip codecs, Split-Block Bloom Filters, Page Index, Dremel nested types, logical types, streaming I/O, and columnar analytics (Wasm, JS, Native)."

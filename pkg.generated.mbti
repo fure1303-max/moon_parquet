@@ -4,21 +4,67 @@ package "fure1303/moon_parquet"
 import {
   "fure1303/moon_parquet/compression",
   "fure1303/moon_parquet/format",
+  "moonbitlang/core/buffer",
   "moonbitlang/core/debug",
+  "moonbitlang/core/json",
 }
 
 // Values
-pub const VERSION : String = "0.1.0"
+pub const VERSION : String = "0.2.0"
+
+pub fn as_int16(Int32) -> Int32
+
+pub fn as_int8(Int32) -> Int32
+
+pub fn as_uint16(Int32) -> UInt32
+
+pub fn as_uint32(Int32) -> UInt32
+
+pub fn as_uint64(Int64) -> UInt64
+
+pub fn as_uint8(Int32) -> UInt32
+
+pub fn build_nested_schema(Array[NestedField], root_name? : String) -> Array[@format.SchemaElement]
 
 pub fn can_prune_row_group(@format.RowGroup, @format.SchemaDescriptor, Predicate) -> Bool
 
+pub fn can_prune_row_group_with_bloom(Bytes, @format.RowGroup, @format.SchemaDescriptor, Predicate) -> Bool
+
+pub fn days_since_epoch_to_iso(Int32) -> String
+
 pub fn eval_predicate(Table, Int32, Predicate) -> Bool
 
+pub fn format_decimal_bytes(Bytes, Int32) -> String
+
+pub fn format_decimal_int32(Int32, Int32) -> String
+
+pub fn format_decimal_int64(Int64, Int32) -> String
+
+pub fn format_logical_value(Value, @format.LogicalType?, @format.ConvertedType?) -> String
+
+pub fn format_time(Int64, @format.TimeUnit, Bool) -> String
+
+pub fn format_timestamp(Int64, @format.TimeUnit, Bool) -> String
+
+pub fn format_uuid(Bytes) -> String raise ParquetError
+
+pub fn iso_to_days_since_epoch(String) -> Int32 raise ParquetError
+
+pub fn parse_uuid(String) -> Bytes raise ParquetError
+
 pub fn read_metadata(Bytes) -> (@format.FileMetaData, @format.SchemaDescriptor) raise ParquetError
+
+pub fn read_nested_parquet(Bytes) -> Array[NestedValue] raise ParquetError
 
 pub fn read_parquet(Bytes) -> Table raise ParquetError
 
 pub fn read_parquet_with_options(Bytes, ReadOptions) -> ReadResult raise ParquetError
+
+pub fn reassemble_nested_rows(Array[@format.SchemaElement], Array[ShreddedColumn], Int32) -> Array[NestedValue] raise ParquetError
+
+pub fn shred_nested_rows(Array[@format.SchemaElement], Array[NestedValue]) -> Array[ShreddedColumn] raise ParquetError
+
+pub fn write_nested_parquet(Array[@format.SchemaElement], Array[NestedValue], config? : WriterConfig) -> Bytes raise ParquetError
 
 pub fn write_parquet(Table, config? : WriterConfig) -> Bytes raise ParquetError
 
@@ -98,6 +144,76 @@ pub(all) enum ColumnEncoding {
 }
 
 #derive(Eq, @debug.Debug)
+pub(all) struct ColumnSpec {
+  name : String
+  nullable : Bool
+  physical_type : @format.PhysicalType
+  logical_type : @format.LogicalType?
+  converted_type : @format.ConvertedType?
+  type_length : Int32?
+}
+pub fn ColumnSpec::binary(String, nullable? : Bool) -> Self
+pub fn ColumnSpec::bool(String, nullable? : Bool) -> Self
+pub fn ColumnSpec::double(String, nullable? : Bool) -> Self
+pub fn ColumnSpec::fixed_binary(String, Int32, nullable? : Bool) -> Self
+pub fn ColumnSpec::float(String, nullable? : Bool) -> Self
+pub fn ColumnSpec::from_column(Column) -> Self
+pub fn ColumnSpec::from_table(Table) -> Array[Self]
+pub fn ColumnSpec::int32(String, nullable? : Bool) -> Self
+pub fn ColumnSpec::int64(String, nullable? : Bool) -> Self
+pub fn ColumnSpec::string(String, nullable? : Bool) -> Self
+
+#derive(Eq, @debug.Debug)
+pub(all) enum NestedField {
+  Primitive(name~ : String, physical_type~ : @format.PhysicalType, repetition~ : @format.FieldRepetitionType, logical_type~ : @format.LogicalType?, converted_type~ : @format.ConvertedType?, type_length~ : Int32?)
+  Struct(name~ : String, repetition~ : @format.FieldRepetitionType, fields~ : Array[NestedField])
+  List(name~ : String, repetition~ : @format.FieldRepetitionType, element~ : NestedField)
+  Map(name~ : String, repetition~ : @format.FieldRepetitionType, key~ : NestedField, value~ : NestedField)
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum NestedValue {
+  Null
+  Primitive(Value)
+  List(Array[NestedValue])
+  Struct(Array[(String, NestedValue)])
+  Map(Array[(NestedValue, NestedValue)])
+}
+pub fn NestedValue::to_json(Self) -> String
+pub fn NestedValue::to_json_value(Self) -> @json.Json
+
+pub struct ParquetFileReader {
+  bytes : Bytes
+  meta : @format.FileMetaData
+  schema : @format.SchemaDescriptor
+  mut cursor : Int32
+}
+pub fn ParquetFileReader::current_row_group(Self) -> Int32
+pub fn ParquetFileReader::metadata(Self) -> @format.FileMetaData
+pub fn ParquetFileReader::next_batch(Self, options? : ReadOptions) -> Table? raise ParquetError
+pub fn ParquetFileReader::num_row_groups(Self) -> Int32
+pub fn ParquetFileReader::num_rows(Self) -> Int64
+pub fn ParquetFileReader::open(Bytes) -> Self raise ParquetError
+pub fn ParquetFileReader::read_row_group(Self, Int32, options? : ReadOptions) -> Table? raise ParquetError
+pub fn ParquetFileReader::reset(Self) -> Unit
+pub fn ParquetFileReader::schema(Self) -> @format.SchemaDescriptor
+
+pub struct ParquetStreamWriter {
+  specs : Array[ColumnSpec]
+  config : WriterConfig
+  file_buf : @buffer.Buffer
+  row_groups : Array[@format.RowGroup]
+  mut total_rows : Int64
+  mut finished : Bool
+}
+pub fn ParquetStreamWriter::finish(Self) -> Bytes raise ParquetError
+pub fn ParquetStreamWriter::from_table_schema(Table, config? : WriterConfig) -> Self raise ParquetError
+pub fn ParquetStreamWriter::new(Array[ColumnSpec], config? : WriterConfig) -> Self raise ParquetError
+pub fn ParquetStreamWriter::row_groups_written(Self) -> Int32
+pub fn ParquetStreamWriter::rows_written(Self) -> Int64
+pub fn ParquetStreamWriter::write_batch(Self, Table) -> Unit raise ParquetError
+
+#derive(Eq, @debug.Debug)
 pub(all) enum Predicate {
   Eq(String, Value)
   NotEq(String, Value)
@@ -135,10 +251,20 @@ pub(all) struct ReadStats {
   total_row_groups : Int32
   row_groups_scanned : Int32
   row_groups_pruned : Int32
+  row_groups_pruned_by_bloom : Int32
+  pages_skipped : Int32
   total_columns : Int32
   columns_projected : Int32
   total_rows_in_file : Int64
   rows_returned : Int32
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct ShreddedColumn {
+  descriptor : @format.ColumnDescriptor
+  data : ColumnData
+  def_levels : Array[Int32]
+  rep_levels : Array[Int32]
 }
 
 #derive(Eq, @debug.Debug)
@@ -149,14 +275,20 @@ pub(all) struct Table {
 pub fn Table::column(Self, String) -> Column?
 pub fn Table::column_names(Self) -> Array[String]
 pub fn Table::describe(Self) -> String
+pub fn Table::distinct(Self, columns? : Array[String]) -> Self raise ParquetError
 pub fn Table::filter(Self, Predicate) -> Self
 pub fn Table::group_by(Self, Array[String], Array[AggSpec]) -> Self raise ParquetError
+pub fn Table::head(Self, Int32) -> Self
+pub fn Table::inner_join(Self, Self, String, String) -> Self raise ParquetError
+pub fn Table::left_join(Self, Self, String, String) -> Self raise ParquetError
+pub fn Table::limit(Self, Int32) -> Self
 pub fn Table::num_columns(Self) -> Int32
 pub fn Table::num_rows(Self) -> Int32
 pub fn Table::pretty_table(Self, max_rows? : Int32) -> String
 pub fn Table::row(Self, Int32) -> Array[Value]
 pub fn Table::select(Self, Array[String]) -> Self raise ParquetError
 pub fn Table::slice(Self, Int32, Int32) -> Self
+pub fn Table::sort_by(Self, Array[(String, Bool)]) -> Self raise ParquetError
 pub fn Table::to_csv(Self) -> String
 pub fn Table::to_json(Self) -> String
 pub fn Table::value_at(Self, Int32, Int32) -> Value
@@ -166,12 +298,18 @@ pub struct TableBuilder {
 }
 pub fn TableBuilder::add_binary(Self, String, Array[Bytes?], nullable? : Bool) -> Self
 pub fn TableBuilder::add_bool(Self, String, Array[Bool?], nullable? : Bool) -> Self
+pub fn TableBuilder::add_date(Self, String, Array[Int32?], nullable? : Bool) -> Self
+pub fn TableBuilder::add_decimal_int64(Self, String, Array[Int64?], Int32, Int32, nullable? : Bool) -> Self
 pub fn TableBuilder::add_double(Self, String, Array[Double?], nullable? : Bool) -> Self
 pub fn TableBuilder::add_fixed_binary(Self, String, Int32, Array[Bytes?], nullable? : Bool) -> Self
 pub fn TableBuilder::add_float(Self, String, Array[Float?], nullable? : Bool) -> Self
 pub fn TableBuilder::add_int32(Self, String, Array[Int32?], nullable? : Bool) -> Self
 pub fn TableBuilder::add_int64(Self, String, Array[Int64?], nullable? : Bool) -> Self
+pub fn TableBuilder::add_json(Self, String, Array[String?], nullable? : Bool) -> Self
 pub fn TableBuilder::add_string(Self, String, Array[String?], nullable? : Bool) -> Self
+pub fn TableBuilder::add_timestamp_micros(Self, String, Array[Int64?], is_adjusted_to_utc? : Bool, nullable? : Bool) -> Self
+pub fn TableBuilder::add_timestamp_millis(Self, String, Array[Int64?], is_adjusted_to_utc? : Bool, nullable? : Bool) -> Self
+pub fn TableBuilder::add_uuid(Self, String, Array[Bytes?], nullable? : Bool) -> Self
 pub fn TableBuilder::build(Self) -> Table raise ParquetError
 pub fn TableBuilder::new() -> Self
 
@@ -196,6 +334,10 @@ pub(all) struct WriterConfig {
   row_group_size : Int32
   data_page_v2 : Bool
   write_statistics : Bool
+  write_bloom_filter : Bool
+  bloom_filter_fpp : Double
+  write_page_index : Bool
+  data_page_max_rows : Int32
   created_by : String
   key_value_metadata : Array[@format.KeyValue]
 }

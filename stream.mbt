@@ -135,20 +135,41 @@ pub fn ParquetFileReader::read_row_group(
     None => ()
   }
   let rg = self.meta.row_groups[rg_idx]
-  // Statistics-based row-group pruning
+  // Statistics + Bloom Filter row-group pruning
   match options.predicate {
-    Some(pred) => if can_prune_row_group(rg, self.schema, pred) { return None }
+    Some(pred) =>
+      if can_prune_row_group(rg, self.schema, pred) ||
+        can_prune_row_group_with_bloom(self.bytes, rg, self.schema, pred) {
+        return None
+      }
     None => ()
   }
+  let page_ranges_opt : Array[(Int32, Int32)]? = match options.predicate {
+    Some(pred) => eval_page_index_ranges(self.bytes, rg, self.schema, pred)
+    None => None
+  }
   let rg_cols : Array[Column] = Array(capacity=scan_indices.length())
-  let mut rg_rows = rg.num_rows.to_int()
+  let rg_total_rows = rg.num_rows.to_int()
+  let mut rg_rows = rg_total_rows
   for i in 0..<scan_indices.length() {
     let col_idx = scan_indices[i]
     if col_idx >= rg.columns.length() {
       raise Format("row group missing column chunk at index")
     }
     let desc = self.schema.column(col_idx)
-    let data = read_column_chunk(self.bytes, rg.columns[col_idx], desc)
+    let data = match page_ranges_opt {
+      Some(ranges) => {
+        let (d, _) = read_column_chunk_for_ranges(
+          self.bytes,
+          rg.columns[col_idx],
+          desc,
+          rg_total_rows,
+          ranges,
+        )
+        d
+      }
+      None => read_column_chunk(self.bytes, rg.columns[col_idx], desc)
+    }
     if i == 0 {
       rg_rows = data.length()
     }

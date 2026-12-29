@@ -677,3 +677,459 @@ pub fn can_prune_row_group(
     }
   }
 }
+
+///|
+fn bloom_filter_might_contain(
+  bf : @format.SplitBlockBloomFilter,
+  desc : @format.ColumnDescriptor,
+  v : Value,
+) -> Bool {
+  match (desc.physical_type, v) {
+    (@format.PhysicalType::Int32, Int32(n)) => bf.check_int32(n)
+    (@format.PhysicalType::Int32, Int64(n)) =>
+      if n >= -2147483648L && n <= 2147483647L {
+        bf.check_int32(n.to_int())
+      } else {
+        false
+      }
+    (@format.PhysicalType::Int64, Int64(n)) => bf.check_int64(n)
+    (@format.PhysicalType::Int64, Int32(n)) => bf.check_int64(n.to_int64())
+    (@format.PhysicalType::Float, Float(f)) =>
+      if f != f {
+        true
+      } else if f == Float::from_double(0.0) {
+        bf.check_float(Float::from_double(0.0)) ||
+        bf.check_float(Float::from_double(-0.0))
+      } else {
+        bf.check_float(f)
+      }
+    (@format.PhysicalType::Double, Double(d)) =>
+      if d != d {
+        true
+      } else if d == 0.0 {
+        bf.check_double(0.0) || bf.check_double(-0.0)
+      } else {
+        bf.check_double(d)
+      }
+    (@format.PhysicalType::Double, Float(f)) => {
+      let d = f.to_double()
+      if d != d {
+        true
+      } else if d == 0.0 {
+        bf.check_double(0.0) || bf.check_double(-0.0)
+      } else {
+        bf.check_double(d)
+      }
+    }
+    (@format.PhysicalType::ByteArray, String(s)) => bf.check_string(s)
+    (@format.PhysicalType::ByteArray, Binary(b))
+    | (@format.PhysicalType::ByteArray, FixedBinary(b)) => bf.check_bytes(b)
+    (@format.PhysicalType::FixedLenByteArray, Binary(b))
+    | (@format.PhysicalType::FixedLenByteArray, FixedBinary(b)) =>
+      bf.check_bytes(b)
+    (@format.PhysicalType::FixedLenByteArray, String(s)) => bf.check_string(s)
+    _ => true
+  }
+}
+
+///|
+fn bloom_prunes_eq(
+  file_bytes : Bytes,
+  rg : @format.RowGroup,
+  schema : @format.SchemaDescriptor,
+  col_name : String,
+  target : Value,
+) -> Bool {
+  if target is Null {
+    return true
+  }
+  let col_idx = match schema.find_column(col_name) {
+    Some(i) => i
+    None => return false
+  }
+  if col_idx < 0 || col_idx >= rg.columns.length() {
+    return false
+  }
+  let desc = schema.column(col_idx)
+  let meta = match rg.columns[col_idx].meta_data {
+    Some(m) => m
+    None => return false
+  }
+  let bf_off_i64 = match meta.bloom_filter_offset {
+    Some(off) if off >= 0L => off
+    _ => return false
+  }
+  let bf_off = bf_off_i64.to_int()
+  if bf_off < 0 || bf_off >= file_bytes.length() {
+    return false
+  }
+  let (_, bf) = @format.decode_bloom_filter(file_bytes, offset=bf_off) catch {
+    _ => return false
+  }
+  !bloom_filter_might_contain(bf, desc, target)
+}
+
+///|
+/// Return `true` iff a Split-Block Bloom Filter attached to column chunk(s) in
+/// `rg` proves that NO row in `rg` can satisfy `pred` (`Eq`, `In`, `And`, `Or`).
+///
+/// Always conservative when Bloom filters are absent or unreadable (0% false negatives).
+pub fn can_prune_row_group_with_bloom(
+  file_bytes : Bytes,
+  rg : @format.RowGroup,
+  schema : @format.SchemaDescriptor,
+  pred : Predicate,
+) -> Bool {
+  if rg.num_rows <= 0L {
+    return false
+  }
+  match pred {
+    And(a, b) =>
+      can_prune_row_group_with_bloom(file_bytes, rg, schema, a) ||
+      can_prune_row_group_with_bloom(file_bytes, rg, schema, b)
+    Or(a, b) => {
+      let prune_a = can_prune_row_group(rg, schema, a) ||
+        can_prune_row_group_with_bloom(file_bytes, rg, schema, a)
+      let prune_b = can_prune_row_group(rg, schema, b) ||
+        can_prune_row_group_with_bloom(file_bytes, rg, schema, b)
+      prune_a && prune_b
+    }
+    Eq(c, v) => bloom_prunes_eq(file_bytes, rg, schema, c, v)
+    In(c, vals) => {
+      if vals.length() == 0 {
+        return false
+      }
+      let mut any_bloom_used = false
+      for v in vals {
+        if can_prune_row_group(rg, schema, Eq(c, v)) {
+          continue
+        }
+        if bloom_prunes_eq(file_bytes, rg, schema, c, v) {
+          any_bloom_used = true
+          continue
+        }
+        return false
+      }
+      any_bloom_used
+    }
+    _ => false
+  }
+}
+
+///|
+fn value_to_physical_bytes(
+  desc : @format.ColumnDescriptor,
+  v : Value,
+) -> Bytes? {
+  if is_unsigned_int_logical(desc) {
+    return None
+  }
+  match (desc.physical_type, v) {
+    (@format.PhysicalType::Boolean, Bool(b)) =>
+      Some(if b { b"\x01" } else { b"\x00" })
+    (@format.PhysicalType::Int32, Int32(n)) =>
+      Some(encode_u32_le_bytes(n.reinterpret_as_uint()))
+    (@format.PhysicalType::Int32, Int64(n)) =>
+      if n >= -2147483648L && n <= 2147483647L {
+        Some(encode_u32_le_bytes(n.to_int().reinterpret_as_uint()))
+      } else {
+        None
+      }
+    (@format.PhysicalType::Int64, Int64(n)) =>
+      Some(encode_u64_le_bytes(n.reinterpret_as_uint64()))
+    (@format.PhysicalType::Int64, Int32(n)) =>
+      Some(encode_u64_le_bytes(n.to_int64().reinterpret_as_uint64()))
+    (@format.PhysicalType::Float, Float(f)) =>
+      if f != f {
+        None
+      } else {
+        Some(encode_u32_le_bytes(f.reinterpret_as_uint()))
+      }
+    (@format.PhysicalType::Float, Double(d)) =>
+      if d != d {
+        None
+      } else {
+        let f = Float::from_double(d)
+        if f.to_double() == d {
+          Some(encode_u32_le_bytes(f.reinterpret_as_uint()))
+        } else {
+          None
+        }
+      }
+    (@format.PhysicalType::Double, Double(d)) =>
+      if d != d {
+        None
+      } else {
+        Some(encode_u64_le_bytes(d.reinterpret_as_uint64()))
+      }
+    (@format.PhysicalType::Double, Float(f)) => {
+      let d = f.to_double()
+      if d != d {
+        None
+      } else {
+        Some(encode_u64_le_bytes(d.reinterpret_as_uint64()))
+      }
+    }
+    (@format.PhysicalType::Double, Int32(n)) =>
+      Some(encode_u64_le_bytes(n.to_double().reinterpret_as_uint64()))
+    (@format.PhysicalType::ByteArray, String(s)) => Some(@utf8.encode(s[:]))
+    (@format.PhysicalType::ByteArray, Binary(b))
+    | (@format.PhysicalType::ByteArray, FixedBinary(b)) => Some(b)
+    (@format.PhysicalType::FixedLenByteArray, Binary(b))
+    | (@format.PhysicalType::FixedLenByteArray, FixedBinary(b)) => Some(b)
+    (@format.PhysicalType::FixedLenByteArray, String(s)) =>
+      Some(@utf8.encode(s[:]))
+    _ => None
+  }
+}
+
+///|
+fn merge_row_ranges(ranges : Array[(Int32, Int32)]) -> Array[(Int32, Int32)] {
+  if ranges.length() <= 1 {
+    return ranges
+  }
+  let sorted = ranges.copy()
+  // Insertion sort (small page counts per RG)
+  for i in 1..<sorted.length() {
+    let key = sorted[i]
+    let mut j = i - 1
+    while j >= 0 && sorted[j].0 > key.0 {
+      sorted[j + 1] = sorted[j]
+      j -= 1
+    }
+    sorted[j + 1] = key
+  }
+  let merged : Array[(Int32, Int32)] = []
+  for r in sorted {
+    if r.1 <= r.0 {
+      continue
+    }
+    if merged.length() == 0 {
+      merged.push(r)
+    } else {
+      let last = merged[merged.length() - 1]
+      if r.0 <= last.1 {
+        let hi = if r.1 > last.1 { r.1 } else { last.1 }
+        merged[merged.length() - 1] = (last.0, hi)
+      } else {
+        merged.push(r)
+      }
+    }
+  }
+  merged
+}
+
+///|
+fn intersect_row_ranges(
+  a : Array[(Int32, Int32)],
+  b : Array[(Int32, Int32)],
+) -> Array[(Int32, Int32)] {
+  let out : Array[(Int32, Int32)] = []
+  let mut i = 0
+  let mut j = 0
+  while i < a.length() && j < b.length() {
+    let lo = if a[i].0 > b[j].0 { a[i].0 } else { b[j].0 }
+    let hi = if a[i].1 < b[j].1 { a[i].1 } else { b[j].1 }
+    if lo < hi {
+      out.push((lo, hi))
+    }
+    if a[i].1 < b[j].1 {
+      i += 1
+    } else {
+      j += 1
+    }
+  }
+  out
+}
+
+///|
+fn union_row_ranges(
+  a : Array[(Int32, Int32)],
+  b : Array[(Int32, Int32)],
+) -> Array[(Int32, Int32)] {
+  let combined : Array[(Int32, Int32)] = Array(capacity=a.length() + b.length())
+  for r in a {
+    combined.push(r)
+  }
+  for r in b {
+    combined.push(r)
+  }
+  merge_row_ranges(combined)
+}
+
+///|
+fn eval_leaf_page_index_ranges(
+  file_bytes : Bytes,
+  rg : @format.RowGroup,
+  schema : @format.SchemaDescriptor,
+  col_name : String,
+  make_page_pred : (@format.ColumnDescriptor) -> @format.PagePredicate?,
+) -> Array[(Int32, Int32)]? {
+  let col_idx = match schema.find_column(col_name) {
+    Some(i) => i
+    None => return None
+  }
+  if col_idx < 0 || col_idx >= rg.columns.length() {
+    return None
+  }
+  let desc = schema.column(col_idx)
+  if desc.max_rep_level > 0 {
+    return None
+  }
+  let chunk = rg.columns[col_idx]
+  let (ci_off, oi_off) = match
+    (chunk.column_index_offset, chunk.offset_index_offset) {
+    (Some(c), Some(o)) if c >= 0L && o >= 0L => (c.to_int(), o.to_int())
+    _ => return None
+  }
+  let page_pred = match make_page_pred(desc) {
+    Some(p) => p
+    None => return None
+  }
+  let col_index = @format.decode_column_index(file_bytes, offset=ci_off) catch {
+    _ => return None
+  }
+  let off_index = @format.decode_offset_index(file_bytes, offset=oi_off) catch {
+    _ => return None
+  }
+  let num_pages = off_index.page_locations.length()
+  if num_pages == 0 || col_index.null_pages.length() != num_pages {
+    return None
+  }
+  let surviving_pages = @format.prune_pages_by_column_index(
+    col_index,
+    desc.physical_type,
+    page_pred,
+  )
+  if surviving_pages.length() == num_pages {
+    // No pages pruned on this column
+    return None
+  }
+  let rg_rows = rg.num_rows.to_int()
+  let ranges : Array[(Int32, Int32)] = Array(capacity=surviving_pages.length())
+  for p_idx in surviving_pages {
+    if p_idx < 0 || p_idx >= num_pages {
+      continue
+    }
+    let start_row = off_index.page_locations[p_idx].first_row_index.to_int()
+    let end_row = if p_idx + 1 < num_pages {
+      off_index.page_locations[p_idx + 1].first_row_index.to_int()
+    } else {
+      rg_rows
+    }
+    let clamped_start = if start_row < 0 { 0 } else { start_row }
+    let clamped_end = if end_row > rg_rows { rg_rows } else { end_row }
+    if clamped_start < clamped_end {
+      ranges.push((clamped_start, clamped_end))
+    }
+  }
+  Some(merge_row_ranges(ranges))
+}
+
+///|
+/// Evaluate Parquet Page Index (`ColumnIndex` + `OffsetIndex`) pruning for `rg`
+/// against `pred`. Returns `Some(ranges)` of surviving `[start_row, end_row)`
+/// intervals within `rg` if at least one page was eliminated, or `None` if no
+/// page-level pruning applies.
+fn eval_page_index_ranges(
+  file_bytes : Bytes,
+  rg : @format.RowGroup,
+  schema : @format.SchemaDescriptor,
+  pred : Predicate,
+) -> Array[(Int32, Int32)]? {
+  match pred {
+    And(a, b) =>
+      match
+        (
+          eval_page_index_ranges(file_bytes, rg, schema, a),
+          eval_page_index_ranges(file_bytes, rg, schema, b),
+        ) {
+        (Some(ra), Some(rb)) => Some(intersect_row_ranges(ra, rb))
+        (Some(ra), None) => Some(ra)
+        (None, Some(rb)) => Some(rb)
+        (None, None) => None
+      }
+    Or(a, b) =>
+      match
+        (
+          eval_page_index_ranges(file_bytes, rg, schema, a),
+          eval_page_index_ranges(file_bytes, rg, schema, b),
+        ) {
+        (Some(ra), Some(rb)) => Some(union_row_ranges(ra, rb))
+        _ => None
+      }
+    Not(_) => None
+    IsNull(c) =>
+      eval_leaf_page_index_ranges(file_bytes, rg, schema, c, fn(_) {
+        Some(@format.PagePredicate::IsNull)
+      })
+    IsNotNull(c) =>
+      eval_leaf_page_index_ranges(file_bytes, rg, schema, c, fn(_) {
+        Some(@format.PagePredicate::IsNotNull)
+      })
+    Eq(c, v) =>
+      eval_leaf_page_index_ranges(file_bytes, rg, schema, c, fn(desc) {
+        match value_to_physical_bytes(desc, v) {
+          Some(b) => Some(@format.PagePredicate::Eq(b))
+          None => None
+        }
+      })
+    NotEq(c, v) =>
+      eval_leaf_page_index_ranges(file_bytes, rg, schema, c, fn(desc) {
+        match value_to_physical_bytes(desc, v) {
+          Some(b) => Some(@format.PagePredicate::NotEq(b))
+          None => None
+        }
+      })
+    Lt(c, v) =>
+      eval_leaf_page_index_ranges(file_bytes, rg, schema, c, fn(desc) {
+        match value_to_physical_bytes(desc, v) {
+          Some(b) => Some(@format.PagePredicate::Lt(b))
+          None => None
+        }
+      })
+    Lte(c, v) =>
+      eval_leaf_page_index_ranges(file_bytes, rg, schema, c, fn(desc) {
+        match value_to_physical_bytes(desc, v) {
+          Some(b) => Some(@format.PagePredicate::LtEq(b))
+          None => None
+        }
+      })
+    Gt(c, v) =>
+      eval_leaf_page_index_ranges(file_bytes, rg, schema, c, fn(desc) {
+        match value_to_physical_bytes(desc, v) {
+          Some(b) => Some(@format.PagePredicate::Gt(b))
+          None => None
+        }
+      })
+    Gte(c, v) =>
+      eval_leaf_page_index_ranges(file_bytes, rg, schema, c, fn(desc) {
+        match value_to_physical_bytes(desc, v) {
+          Some(b) => Some(@format.PagePredicate::GtEq(b))
+          None => None
+        }
+      })
+    Between(c, lo, hi) =>
+      eval_leaf_page_index_ranges(file_bytes, rg, schema, c, fn(desc) {
+        match
+          (
+            value_to_physical_bytes(desc, lo),
+            value_to_physical_bytes(desc, hi),
+          ) {
+          (Some(lb), Some(hb)) => Some(@format.PagePredicate::Between(lb, hb))
+          _ => None
+        }
+      })
+    In(c, vals) =>
+      eval_leaf_page_index_ranges(file_bytes, rg, schema, c, fn(desc) {
+        let encoded : Array[Bytes] = Array(capacity=vals.length())
+        for v in vals {
+          match value_to_physical_bytes(desc, v) {
+            Some(b) => encoded.push(b)
+            None => return None
+          }
+        }
+        Some(@format.PagePredicate::In(encoded))
+      })
+  }
+}

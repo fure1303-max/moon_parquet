@@ -377,8 +377,29 @@ pub(all) struct Column {
 }
 
 ///|
-/// Return a short display type label for this column (e.g. `"STRING"`, `"INT32"`).
+/// Return a short display type label for this column (e.g. `"STRING"`, `"INT32"`, `"DATE"`, `"DECIMAL(10,2)"`).
 pub fn Column::type_label(self : Column) -> String {
+  match self.logical_type {
+    Some(@format.LogicalType::Date) => return "DATE"
+    Some(@format.LogicalType::Timestamp(..)) => return "TIMESTAMP"
+    Some(@format.LogicalType::Time(..)) => return "TIME"
+    Some(@format.LogicalType::Decimal(scale~, precision~)) =>
+      return "DECIMAL(" + precision.to_string() + "," + scale.to_string() + ")"
+    Some(@format.LogicalType::Uuid) => return "UUID"
+    Some(@format.LogicalType::Json) => return "JSON"
+    _ => ()
+  }
+  match self.converted_type {
+    Some(@format.ConvertedType::Date) => return "DATE"
+    Some(
+      @format.ConvertedType::TimestampMillis
+      | @format.ConvertedType::TimestampMicros,
+    ) => return "TIMESTAMP"
+    Some(@format.ConvertedType::TimeMillis | @format.ConvertedType::TimeMicros) =>
+      return "TIME"
+    Some(@format.ConvertedType::Json) => return "JSON"
+    _ => ()
+  }
   match self.data {
     BoolCol(_) => "BOOL"
     Int32Col(_) => "INT32"
@@ -504,13 +525,71 @@ pub fn Table::slice(self : Table, offset : Int32, limit : Int32) -> Table {
 }
 
 ///|
+fn col_has_formatted_logical_type(col : Column) -> Bool {
+  match col.logical_type {
+    Some(
+      @format.LogicalType::Date
+      | @format.LogicalType::Timestamp(..)
+      | @format.LogicalType::Time(..)
+      | @format.LogicalType::Decimal(..)
+      | @format.LogicalType::Uuid,
+    ) => return true
+    _ => ()
+  }
+  match col.converted_type {
+    Some(
+      @format.ConvertedType::Date
+      | @format.ConvertedType::TimestampMillis
+      | @format.ConvertedType::TimestampMicros
+      | @format.ConvertedType::TimeMillis
+      | @format.ConvertedType::TimeMicros,
+    ) => true
+    _ => false
+  }
+}
+
+///|
+fn column_value_to_json(col : Column, v : Value) -> Json {
+  if v is Null {
+    return Json::null()
+  }
+  if col_has_formatted_logical_type(col) {
+    return Json::string(format_logical_value(v, col.logical_type, col.converted_type))
+  }
+  match col.logical_type {
+    Some(@format.LogicalType::Integer(bit_width~, is_signed=false)) =>
+      match (v, bit_width) {
+        (Int32(n), 8) => {
+          let u = as_uint8(n)
+          return Json::number(u.to_double(), repr=u.to_string())
+        }
+        (Int32(n), 16) => {
+          let u = as_uint16(n)
+          return Json::number(u.to_double(), repr=u.to_string())
+        }
+        (Int32(n), 32) => {
+          let u = as_uint32(n)
+          return Json::number(u.to_double(), repr=u.to_string())
+        }
+        (Int64(n), 64) => {
+          let u = as_uint64(n)
+          return Json::number(u.to_double(), repr=u.to_string())
+        }
+        _ => ()
+      }
+    _ => ()
+  }
+  value_to_json(v)
+}
+
+///|
 /// Serialize this table as a JSON array of row objects (`[{"col": val, ...}]`).
 pub fn Table::to_json(self : Table) -> String {
   let rows : Array[Json] = Array(capacity=self.num_rows)
   for r in 0..<self.num_rows {
     let obj : Map[String, Json] = Map([])
     for col in self.columns {
-      obj[col.name] = value_to_json(col.data.value_at(r))
+      obj[col.name] = column_value_to_json(col, col.data.value_at(r))
     }
     rows.push(Json::object(obj))
   }
@@ -557,10 +636,15 @@ pub fn Table::to_csv(self : Table) -> String {
       if c > 0 {
         sb.write_char(',')
       }
-      let v = self.columns[c].data.value_at(r)
+      let col = self.columns[c]
+      let v = col.data.value_at(r)
       match v {
         Null => ()
-        _ => write_csv_cell(sb, v.to_display_string())
+        _ =>
+          write_csv_cell(
+            sb,
+            format_logical_value(v, col.logical_type, col.converted_type),
+          )
       }
     }
     sb.write_char('\n')
@@ -635,7 +719,12 @@ pub fn Table::pretty_table(self : Table, max_rows~ : Int32 = 20) -> String {
   for r in 0..<show_rows {
     let row_cells : Array[String] = Array(capacity=ncols)
     for c in 0..<ncols {
-      let txt = self.columns[c].data.value_at(r).to_display_string()
+      let col = self.columns[c]
+      let txt = format_logical_value(
+        col.data.value_at(r),
+        col.logical_type,
+        col.converted_type,
+      )
       if txt.length() > widths[c] {
         widths[c] = txt.length()
       }

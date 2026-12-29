@@ -5,6 +5,8 @@ pub(all) enum Codec {
   Uncompressed
   Snappy
   Gzip
+  Zstd
+  Lz4Raw
 }
 
 ///|
@@ -32,6 +34,8 @@ pub fn Codec::to_thrift_id(self : Codec) -> Int32 {
     Uncompressed => 0
     Snappy => 1
     Gzip => 2
+    Zstd => 6
+    Lz4Raw => 7
   }
 }
 
@@ -42,6 +46,8 @@ pub fn Codec::from_thrift_id(id : Int32) -> Codec raise CompressionError {
     0 => Uncompressed
     1 => Snappy
     2 => Gzip
+    6 => Zstd
+    7 => Lz4Raw
     _ => raise UnsupportedCodec(id)
   }
 }
@@ -53,6 +59,8 @@ pub fn compress(codec : Codec, data : Bytes) -> Bytes {
     Uncompressed => data
     Snappy => snappy_compress(data)
     Gzip => gzip_compress(data)
+    Zstd => zstd_compress(data)
+    Lz4Raw => lz4_raw_compress(data)
   }
 }
 
@@ -69,6 +77,8 @@ pub fn decompress(
     Uncompressed => data
     Snappy => snappy_decompress(data)
     Gzip => gzip_decompress(data)
+    Zstd => zstd_decompress(data)
+    Lz4Raw => lz4_raw_decompress(data)
   }
   match uncompressed_size {
     Some(expected) =>

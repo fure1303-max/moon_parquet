@@ -20,9 +20,19 @@ pub fn gzip_decompress(Bytes) -> Bytes raise CompressionError
 
 pub fn inflate_raw(Bytes) -> Bytes raise CompressionError
 
+pub fn lz4_raw_compress(Bytes) -> Bytes
+
+pub fn lz4_raw_decompress(Bytes) -> Bytes raise CompressionError
+
 pub fn snappy_compress(Bytes) -> Bytes
 
 pub fn snappy_decompress(Bytes) -> Bytes raise CompressionError
+
+pub fn xxhash64(Bytes, seed? : UInt64) -> UInt64
+
+pub fn zstd_compress(Bytes) -> Bytes
+
+pub fn zstd_decompress(Bytes) -> Bytes raise CompressionError
 
 // Errors
 #derive(Eq, @debug.Debug)
@@ -42,6 +52,8 @@ pub(all) enum Codec {
   Uncompressed
   Snappy
   Gzip
+  Zstd
+  Lz4Raw
 }
 pub fn Codec::from_thrift_id(Int32) -> Self raise CompressionError
 pub fn Codec::to_thrift_id(Self) -> Int32

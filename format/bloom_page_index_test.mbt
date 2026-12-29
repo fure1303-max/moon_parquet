@@ -799,3 +799,39 @@ test "prune_pages_by_column_index edge cases across all physical types" {
     [0],
   )
 }
+
+///|
+test "corrupt Thrift list lengths in ColumnIndex and OffsetIndex fail cleanly without OOM" {
+  // Claims 268,435,456 elements in a 7-byte payload across every list field
+  let corrupt_ci_payloads : Array[Bytes] = [
+    b"\x19\xF1\x80\x80\x80\x80\x01", // field 1: null_pages
+    b"\x29\xF8\x80\x80\x80\x80\x01", // field 2: min_values
+    b"\x39\xF8\x80\x80\x80\x80\x01", // field 3: max_values
+    b"\x59\xF6\x80\x80\x80\x80\x01", // field 5: null_counts
+  ]
+  for payload in corrupt_ci_payloads {
+    let rejected = try {
+      ignore(@format.decode_column_index(payload))
+      false
+    } catch {
+      @format.FormatError::Thrift(_) => true
+      _ => false
+    }
+    assert_true(rejected)
+  }
+
+  let corrupt_oi_payloads : Array[Bytes] = [
+    b"\x19\xFC\x80\x80\x80\x80\x01", // field 1: page_locations
+    b"\x29\xF6\x80\x80\x80\x80\x01", // field 2: unencoded_byte_array_data_bytes
+  ]
+  for payload in corrupt_oi_payloads {
+    let rejected = try {
+      ignore(@format.decode_offset_index(payload))
+      false
+    } catch {
+      @format.FormatError::Thrift(_) => true
+      _ => false
+    }
+    assert_true(rejected)
+  }
+}

@@ -119,6 +119,19 @@ pub fn encode_column_index(index : ColumnIndex) -> Bytes {
 }
 
 ///|
+fn read_checked_list_count(
+  r : @thrift.CompactReader,
+) -> Int32 raise FormatError {
+  let (_, count) = read_list_hdr(r)
+  if count < 0 || count > r.remaining() {
+    raise FormatError::Thrift(
+      "list length exceeds remaining input: " + count.to_string(),
+    )
+  }
+  count
+}
+
+///|
 /// Decode a Parquet `ColumnIndex` struct starting at byte `offset` in `data`.
 ///
 /// Handles both TCompactProtocol `list<bool>` false encodings (`0x00` per Thrift spec
@@ -143,7 +156,7 @@ pub fn decode_column_index(
       Some((typ, fid)) =>
         match fid {
           1 => {
-            let (_, count) = read_list_hdr(r)
+            let count = read_checked_list_count(r)
             let list : Array[Bool] = Array(capacity=count)
             for _ in 0..<count {
               // In Thrift TCompactProtocol, `true` in a list is always `0x01`,
@@ -153,7 +166,7 @@ pub fn decode_column_index(
             null_pages = Some(list)
           }
           2 => {
-            let (_, count) = read_list_hdr(r)
+            let count = read_checked_list_count(r)
             let list : Array[Bytes] = Array(capacity=count)
             for _ in 0..<count {
               list.push(read_bytes_val(r))
@@ -161,7 +174,7 @@ pub fn decode_column_index(
             min_values = Some(list)
           }
           3 => {
-            let (_, count) = read_list_hdr(r)
+            let count = read_checked_list_count(r)
             let list : Array[Bytes] = Array(capacity=count)
             for _ in 0..<count {
               list.push(read_bytes_val(r))
@@ -173,7 +186,7 @@ pub fn decode_column_index(
               BoundaryOrder::from_thrift_id(read_i32_val(r)),
             )
           5 => {
-            let (_, count) = read_list_hdr(r)
+            let count = read_checked_list_count(r)
             let list : Array[Int64] = Array(capacity=count)
             for _ in 0..<count {
               list.push(read_i64_val(r))
@@ -320,7 +333,7 @@ pub fn decode_offset_index(
       Some((typ, fid)) =>
         match fid {
           1 => {
-            let (_, count) = read_list_hdr(r)
+            let count = read_checked_list_count(r)
             let list : Array[PageLocation] = Array(capacity=count)
             for _ in 0..<count {
               list.push(read_page_location(r))
@@ -328,7 +341,7 @@ pub fn decode_offset_index(
             page_locations = Some(list)
           }
           2 => {
-            let (_, count) = read_list_hdr(r)
+            let count = read_checked_list_count(r)
             let list : Array[Int64] = Array(capacity=count)
             for _ in 0..<count {
               list.push(read_i64_val(r))

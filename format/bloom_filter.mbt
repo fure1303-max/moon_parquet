@@ -662,7 +662,7 @@ pub fn decode_bloom_filter(
       "invalid BloomFilterHeader.numBytes: " + nb.to_string(),
     )
   }
-  if bitset_start + nb > data.length() {
+  if nb > data.length() - bitset_start {
     raise FormatError::Thrift("truncated bloom filter bitset")
   }
   let bitset = FixedArray::make(nb, b'\x00')

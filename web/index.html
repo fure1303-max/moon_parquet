@@ -2332,13 +2332,18 @@
         els.fileProtocolBanner.classList.add("visible");
       }
       try {
-        const mod = await import("../_build/js/release/build/js_api/js_api.js");
+        let mod;
+        try {
+          mod = await import("./js_api.js");
+        } catch {
+          mod = await import("../_build/js/release/build/js_api/js_api.js");
+        }
         state.api = mod;
         loadDemo("analytics");
       } catch (err) {
         if (window.location.protocol === "file:") els.fileProtocolBanner.classList.add("visible");
         showError(
-          `Could not load MoonParquet ES module (../_build/js/release/build/js_api/js_api.js). ` +
+          `Could not load MoonParquet ES module (./js_api.js or ../_build/js/release/build/js_api/js_api.js). ` +
           `Run "moon build --target js --release" and open via an HTTP server. Details: ${err instanceof Error ? err.message : String(err)}`
         );
       }

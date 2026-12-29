@@ -1,6 +1,7 @@
 # MoonParquet (`fure1303/moon_parquet`) v0.2.0
 
 [![CI](https://github.com/fure1303-max/moon_parquet/actions/workflows/ci.yml/badge.svg)](https://github.com/fure1303-max/moon_parquet/actions/workflows/ci.yml)
+[![Live Workbench](https://img.shields.io/badge/Live%20Demo-MoonParquet%20Workbench%20v0.2-1D4ED8?style=flat-square)](https://fure1303-max.github.io/moon_parquet/)
 [![MoonBit](https://img.shields.io/badge/MoonBit-v1.0--rc3-1D4ED8?style=flat-square)](https://www.moonbitlang.com/)
 [![License: Apache-2.0](https://img.shields.io/badge/License-Apache--2.0-059669?style=flat-square)](LICENSE)
 [![Zero Dependencies](https://img.shields.io/badge/Dependencies-Zero-0F766E?style=flat-square)](moon.mod)

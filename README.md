@@ -1,6 +1,7 @@
-# MoonParquet (`fure1303/moon_parquet`) v0.2.0
+# MoonParquet (`fure1303-max/moon_parquet`) v0.2.0
 
 [![CI](https://github.com/fure1303-max/moon_parquet/actions/workflows/ci.yml/badge.svg)](https://github.com/fure1303-max/moon_parquet/actions/workflows/ci.yml)
+[![mooncakes.io](https://img.shields.io/badge/mooncakes.io-fure1303--max%2Fmoon__parquet-F59E0B?style=flat-square)](https://mooncakes.io/docs/fure1303-max/moon_parquet)
 [![Live Workbench](https://img.shields.io/badge/Live%20Demo-MoonParquet%20Workbench%20v0.2-1D4ED8?style=flat-square)](https://fure1303-max.github.io/moon_parquet/)
 [![MoonBit](https://img.shields.io/badge/MoonBit-v1.0--rc3-1D4ED8?style=flat-square)](https://www.moonbitlang.com/)
 [![License: Apache-2.0](https://img.shields.io/badge/License-Apache--2.0-059669?style=flat-square)](LICENSE)
@@ -37,7 +38,7 @@
                                        |
                                        v
 +-----------------------------------------------------------------------------+
-|                fure1303/moon_parquet (Columnar Query Engine)                |
+|              fure1303-max/moon_parquet (Columnar Query Engine)              |
 |  Reader/Writer (V1/V2, Multi-Page, Bloom & PageIdx) | ParquetFileReader     |
 |  Dremel Nested Shredder/Reassembler | Logical Types | ParquetStreamWriter   |
 |  Predicate Pushdown (Min/Max + SBBF + PageIdx) | GroupBy | Sort | HashJoin  |
@@ -119,6 +120,12 @@ Reproducible benchmark via `node scripts/bench.mjs` (Node.js v24.24.0, 10,000 ro
 ---
 
 ## Quickstart
+
+### 0. Install from mooncakes.io
+
+```bash
+moon add fure1303-max/moon_parquet
+```
 
 ### 1. MoonBit Library Example (Zstd + Bloom Filter + Page Index + Analytics)
 
@@ -202,7 +209,7 @@ python -m http.server 8080
 
 ## 简体中文说明
 
-**MoonParquet (`fure1303/moon_parquet`) v0.2.0** 是一个**纯 MoonBit、零第三方依赖**的 Apache Parquet v2 列式存储与分析引擎，原生支持 **WebAssembly / JavaScript（浏览器与 Node.js）/ Native** 全平台运行。
+**MoonParquet (`fure1303-max/moon_parquet`) v0.2.0** 是一个**纯 MoonBit、零第三方依赖**的 Apache Parquet v2 列式存储与分析引擎，原生支持 **WebAssembly / JavaScript（浏览器与 Node.js）/ Native** 全平台运行。
 
 ### v0.2 核心能力
 

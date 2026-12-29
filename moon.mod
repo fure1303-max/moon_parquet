@@ -1,4 +1,4 @@
-name = "fure1303/moon_parquet"
+name = "fure1303-max/moon_parquet"
 
 version = "0.2.0"
 

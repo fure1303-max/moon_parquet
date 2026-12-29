@@ -1,7 +1,7 @@
 import {
-  "fure1303/moon_parquet/thrift",
-  "fure1303/moon_parquet/compression",
-  "fure1303/moon_parquet/encoding",
+  "fure1303-max/moon_parquet/thrift",
+  "fure1303-max/moon_parquet/compression",
+  "fure1303-max/moon_parquet/encoding",
   "moonbitlang/core/buffer",
   "moonbitlang/core/debug",
   "moonbitlang/core/encoding/utf8",

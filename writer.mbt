@@ -42,7 +42,7 @@ pub fn WriterConfig::default() -> WriterConfig {
     bloom_filter_fpp: 0.01,
     write_page_index: false,
     data_page_max_rows: 0,
-    created_by: "fure1303/moon_parquet version 0.2.0",
+    created_by: "fure1303-max/moon_parquet version 0.2.0",
     key_value_metadata: [],
   }
 }

@@ -1,5 +1,5 @@
 // Generated file, DON'T EDIT IT
-package "fure1303/moon_parquet/encoding"
+package "fure1303-max/moon_parquet/encoding"
 
 import {
   "moonbitlang/core/debug",

@@ -10,19 +10,47 @@ import {
 // Values
 pub const PARQUET_MAGIC : Bytes = b"PAR1"
 
+pub const SBBF_BYTES_PER_BLOCK : Int32 = 32
+
+pub const SBBF_MAX_BYTES : Int32 = 134217728
+
+pub const SBBF_MIN_BYTES : Int32 = 32
+
 pub fn build_schema_descriptor(Array[SchemaElement]) -> SchemaDescriptor raise FormatError
+
+pub fn decode_bloom_filter(Bytes, offset? : Int32) -> (BloomFilterHeader, SplitBlockBloomFilter) raise FormatError
+
+pub fn decode_bloom_filter_header(Bytes, offset? : Int32) -> (BloomFilterHeader, Int32) raise FormatError
+
+pub fn decode_column_index(Bytes, offset? : Int32) -> ColumnIndex raise FormatError
 
 pub fn decode_file_metadata(Bytes, offset? : Int32) -> FileMetaData raise FormatError
 
+pub fn decode_offset_index(Bytes, offset? : Int32) -> OffsetIndex raise FormatError
+
 pub fn decode_page_header(Bytes, offset? : Int32) -> (PageHeader, Int32) raise FormatError
+
+pub fn encode_bloom_filter(SplitBlockBloomFilter) -> Bytes
+
+pub fn encode_bloom_filter_header(BloomFilterHeader) -> Bytes
+
+pub fn encode_column_index(ColumnIndex) -> Bytes
 
 pub fn encode_file_metadata(FileMetaData) -> Bytes
 
 pub fn encode_footer_and_magic(FileMetaData) -> Bytes
 
+pub fn encode_offset_index(OffsetIndex) -> Bytes
+
 pub fn encode_page_header(PageHeader) -> Bytes
 
+pub fn optimal_num_bytes(Int64, fpp? : Double) -> Int32
+
+pub fn prune_pages_by_column_index(ColumnIndex, PhysicalType, PagePredicate) -> Array[Int32]
+
 pub fn read_file_metadata(Bytes) -> FileMetaData raise FormatError
+
+pub fn xxhash64_sbbf(Bytes, seed? : UInt64) -> UInt64
 
 // Errors
 #derive(Eq, @debug.Debug)
@@ -39,6 +67,38 @@ pub suberror FormatError {
 }
 
 // Types and methods
+#derive(Eq, @debug.Debug)
+pub(all) enum BloomFilterAlgorithm {
+  SplitBlock
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum BloomFilterCompression {
+  Uncompressed
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum BloomFilterHash {
+  XxHash
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct BloomFilterHeader {
+  num_bytes : Int32
+  algorithm : BloomFilterAlgorithm
+  hash : BloomFilterHash
+  compression : BloomFilterCompression
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum BoundaryOrder {
+  Unordered
+  Ascending
+  Descending
+}
+pub fn BoundaryOrder::from_thrift_id(Int32) -> Self raise FormatError
+pub fn BoundaryOrder::to_thrift_id(Self) -> Int32
+
 #derive(Eq, @debug.Debug)
 pub(all) struct ColumnChunk {
   file_path : String?
@@ -65,6 +125,15 @@ pub(all) struct ColumnDescriptor {
   precision : Int32?
   max_def_level : Int32
   max_rep_level : Int32
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct ColumnIndex {
+  null_pages : Array[Bool]
+  min_values : Array[Bytes]
+  max_values : Array[Bytes]
+  boundary_order : BoundaryOrder
+  null_counts : Array[Int64]?
 }
 
 #derive(Eq, @debug.Debug)
@@ -187,6 +256,12 @@ pub(all) enum LogicalType {
 }
 
 #derive(Eq, @debug.Debug)
+pub(all) struct OffsetIndex {
+  page_locations : Array[PageLocation]
+  unencoded_byte_array_data_bytes : Array[Int64]?
+}
+
+#derive(Eq, @debug.Debug)
 pub(all) struct PageEncodingStats {
   page_type : PageType
   encoding : @encoding.Encoding
@@ -202,6 +277,27 @@ pub(all) struct PageHeader {
   data_page_header : DataPageHeader?
   dictionary_page_header : DictionaryPageHeader?
   data_page_header_v2 : DataPageHeaderV2?
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct PageLocation {
+  offset : Int64
+  compressed_page_size : Int32
+  first_row_index : Int64
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum PagePredicate {
+  Eq(Bytes)
+  NotEq(Bytes)
+  Lt(Bytes)
+  LtEq(Bytes)
+  Gt(Bytes)
+  GtEq(Bytes)
+  Between(Bytes, Bytes)
+  In(Array[Bytes])
+  IsNull
+  IsNotNull
 }
 
 #derive(Eq, @debug.Debug)
@@ -270,6 +366,32 @@ pub(all) struct SortingColumn {
   descending : Bool
   nulls_first : Bool
 }
+
+#derive(Eq, @debug.Debug)
+pub struct SplitBlockBloomFilter {
+  blocks : FixedArray[UInt32]
+  num_blocks : Int32
+}
+pub fn SplitBlockBloomFilter::check_bytes(Self, Bytes) -> Bool
+pub fn SplitBlockBloomFilter::check_double(Self, Double) -> Bool
+pub fn SplitBlockBloomFilter::check_float(Self, Float) -> Bool
+pub fn SplitBlockBloomFilter::check_hash(Self, UInt64) -> Bool
+pub fn SplitBlockBloomFilter::check_int32(Self, Int32) -> Bool
+pub fn SplitBlockBloomFilter::check_int64(Self, Int64) -> Bool
+pub fn SplitBlockBloomFilter::check_string(Self, String) -> Bool
+pub fn SplitBlockBloomFilter::from_bytes(Bytes) -> Self raise FormatError
+pub fn SplitBlockBloomFilter::from_ndv(Int64, fpp? : Double) -> Self
+pub fn SplitBlockBloomFilter::insert_bytes(Self, Bytes) -> Unit
+pub fn SplitBlockBloomFilter::insert_double(Self, Double) -> Unit
+pub fn SplitBlockBloomFilter::insert_float(Self, Float) -> Unit
+pub fn SplitBlockBloomFilter::insert_hash(Self, UInt64) -> Unit
+pub fn SplitBlockBloomFilter::insert_int32(Self, Int32) -> Unit
+pub fn SplitBlockBloomFilter::insert_int64(Self, Int64) -> Unit
+pub fn SplitBlockBloomFilter::insert_string(Self, String) -> Unit
+pub fn SplitBlockBloomFilter::new(Int32) -> Self
+pub fn SplitBlockBloomFilter::num_blocks(Self) -> Int32
+pub fn SplitBlockBloomFilter::num_bytes(Self) -> Int32
+pub fn SplitBlockBloomFilter::to_bytes(Self) -> Bytes
 
 #derive(Eq, @debug.Debug)
 pub(all) struct Statistics {

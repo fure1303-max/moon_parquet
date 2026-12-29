@@ -4,4 +4,6 @@ import {
   "fure1303/moon_parquet/encoding",
   "moonbitlang/core/buffer",
   "moonbitlang/core/debug",
+  "moonbitlang/core/encoding/utf8",
+  "moonbitlang/core/math",
 }

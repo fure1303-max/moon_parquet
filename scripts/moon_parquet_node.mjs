@@ -3,10 +3,12 @@
  * Cross-platform Node.js CLI bridge for MoonParquet's ESM JS build.
  *
  * Subcommands:
- *   inspect <parquet_file>
- *   query   <parquet_file> [query_json_file_or_inline]
- *   write   <spec_json_file> <out_parquet_file>
- *   demo    <name> <out_parquet_file>
+ *   inspect  <parquet_file>
+ *   query    <parquet_file> [query_json_file_or_inline]
+ *   nested   <parquet_file> [max_rows]
+ *   write    <spec_json_file> <out_parquet_file>
+ *   demo     <name> <out_parquet_file>
+ *   reencode <parquet_file> <codec> <out_parquet_file>
  */
 
 import fs from "node:fs";
@@ -40,10 +42,12 @@ function usage() {
   console.error(
     [
       "Usage:",
-      "  node scripts/moon_parquet_node.mjs inspect <parquet_file>",
-      "  node scripts/moon_parquet_node.mjs query <parquet_file> [query_json_file_or_inline]",
-      "  node scripts/moon_parquet_node.mjs write <spec_json_file> <out_parquet_file>",
-      "  node scripts/moon_parquet_node.mjs demo <name> <out_parquet_file>",
+      "  node scripts/moon_parquet_node.mjs inspect  <parquet_file>",
+      "  node scripts/moon_parquet_node.mjs query    <parquet_file> [query_json_file_or_inline]",
+      "  node scripts/moon_parquet_node.mjs nested   <parquet_file> [max_rows]",
+      "  node scripts/moon_parquet_node.mjs write    <spec_json_file> <out_parquet_file>",
+      "  node scripts/moon_parquet_node.mjs demo     <name> <out_parquet_file>",
+      "  node scripts/moon_parquet_node.mjs reencode <parquet_file> <codec> <out_parquet_file>",
     ].join("\n"),
   );
 }
@@ -99,6 +103,18 @@ try {
       break;
     }
 
+    case "nested": {
+      if (args.length < 1) {
+        usage();
+        process.exit(1);
+      }
+      const bytes = readBytes(args[0]);
+      const maxRows = args[1] ? Number.parseInt(args[1], 10) : 0;
+      const out = api.inspect_nested_parquet_json(bytes, Number.isFinite(maxRows) ? maxRows : 0);
+      process.stdout.write(out);
+      break;
+    }
+
     case "write": {
       if (args.length < 2) {
         usage();
@@ -128,6 +144,24 @@ try {
         console.error(
           `Error: generate_demo_parquet("${name}") returned empty bytes`,
         );
+        process.exit(1);
+      }
+      fs.mkdirSync(path.dirname(path.resolve(outPath)), { recursive: true });
+      fs.writeFileSync(outPath, outBytes);
+      break;
+    }
+
+    case "reencode": {
+      if (args.length < 3) {
+        usage();
+        process.exit(1);
+      }
+      const bytes = readBytes(args[0]);
+      const codec = args[1];
+      const outPath = args[2];
+      const outBytes = api.reencode_parquet_codec(bytes, codec);
+      if (!outBytes || outBytes.length === 0) {
+        console.error(`Error: reencode_parquet_codec("${codec}") returned empty bytes`);
         process.exit(1);
       }
       fs.mkdirSync(path.dirname(path.resolve(outPath)), { recursive: true });

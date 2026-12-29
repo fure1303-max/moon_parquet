@@ -97,6 +97,14 @@ def moon_demo(name: str, out_path: Path) -> None:
     run_node(["demo", name, str(out_path)])
 
 
+def moon_nested(parquet_path: Path, max_rows: int = 0) -> dict[str, Any]:
+    proc = run_node(["nested", str(parquet_path), str(max_rows)])
+    data = json.loads(proc.stdout)
+    if not data.get("ok"):
+        raise AssertionError(f"inspect_nested_parquet_json error: {data.get('error')}")
+    return data
+
+
 def assert_value_equal(
     actual: Any, expected: Any, arrow_type: pa.DataType, ctx: str
 ) -> None:
@@ -263,8 +271,8 @@ def run_direction_a(tmp: Path) -> list[CaseResult]:
 
     full_tbl = make_full_type_arrow_table(80)
 
-    # 1. Full type matrix: 3 codecs x 2 page versions = 6 cases
-    for codec in ["NONE", "SNAPPY", "GZIP"]:
+    # 1. Full type matrix: 5 codecs (incl. LZ4_RAW & ZSTD) x 2 page versions = 10 cases
+    for codec in ["NONE", "SNAPPY", "GZIP", "LZ4_RAW", "ZSTD"]:
         for ver in ["1.0", "2.0"]:
             case_name = f"full_types_{codec.lower()}_v{ver[0]}"
 
@@ -668,6 +676,141 @@ def run_direction_a(tmp: Path) -> list[CaseResult]:
 
     record("pushdown_between_compound_and_projection", _pushdown_between_compound)
 
+    # 5. v0.2 Features (PyArrow -> MoonParquet): Page Index skipping, Logical Types,
+    #    Dremel Nested Struct/List/Map, and GroupBy+Sort analytics = 4 cases
+    def _v02_page_index_skip() -> str:
+        n = 500
+        tbl = pa.table(
+            {
+                "seq": pa.array([i * 10 for i in range(n)], type=pa.int64()),
+                "tag": pa.array([f"item-{i:04d}-padding-for-multi-page" for i in range(n)], type=pa.string()),
+                "val": pa.array([None if i % 25 == 0 else float(i * 0.5) for i in range(n)], type=pa.float64()),
+            }
+        )
+        p = tmp / "a_v02_page_index.parquet"
+        pq.write_table(
+            tbl,
+            p,
+            compression="ZSTD",
+            use_dictionary=False,
+            data_page_size=256,
+            write_batch_size=50,
+            write_page_index=True,
+            row_group_size=n,
+        )
+        q = {
+            "columns": ["seq", "tag", "val"],
+            "predicate": {"col": "seq", "op": "between", "value": 2400, "value2": 2550},
+        }
+        mask = pc.and_(pc.greater_equal(tbl["seq"], 2400), pc.less_equal(tbl["seq"], 2550))
+        expected = tbl.filter(mask)
+        res = verify_moon_matches_arrow_table(p, expected, query=q)
+        st = res["stats"]
+        if st.get("pages_skipped", 0) <= 0:
+            raise AssertionError(f"expected pages_skipped > 0 from PyArrow Page Index, got {st}")
+        return f"ZSTD multi-page PyArrow file: skipped {st['pages_skipped']} pages, {st['rows_returned']} rows exact"
+
+    record("v02_page_index_skipping_zstd", _v02_page_index_skip)
+
+    def _v02_logical_types() -> str:
+        import datetime
+        from decimal import Decimal
+
+        dates = [datetime.date(1969, 12, 31), datetime.date(1970, 1, 1), datetime.date(2024, 2, 29), None]
+        ts_ms = [
+            datetime.datetime(2025, 1, 1, 0, 0, 0, tzinfo=datetime.timezone.utc),
+            datetime.datetime(2025, 6, 15, 12, 30, 45, 123000, tzinfo=datetime.timezone.utc),
+            None,
+            datetime.datetime(1969, 12, 31, 23, 59, 59, 500000, tzinfo=datetime.timezone.utc),
+        ]
+        decs = [Decimal("12345.67"), Decimal("-0.05"), Decimal("0.00"), None]
+        tbl = pa.table(
+            {
+                "d": pa.array(dates, type=pa.date32()),
+                "ts": pa.array(ts_ms, type=pa.timestamp("ms", tz="UTC")),
+                "amt": pa.array(decs, type=pa.decimal128(12, 2)),
+            }
+        )
+        p = tmp / "a_v02_logical_types.parquet"
+        pq.write_table(tbl, p, compression="ZSTD")
+        res = moon_query(p)
+        rows = res["rows"]
+        if rows[0]["d"] != "1969-12-31" or rows[2]["d"] != "2024-02-29" or rows[3]["d"] is not None:
+            raise AssertionError(f"DATE mismatch: {rows}")
+        if rows[0]["ts"] != "2025-01-01T00:00:00.000Z" or rows[1]["ts"] != "2025-06-15T12:30:45.123Z":
+            raise AssertionError(f"TIMESTAMP mismatch: {rows}")
+        if rows[0]["amt"] != "12345.67" or rows[1]["amt"] != "-0.05" or rows[2]["amt"] != "0.00":
+            raise AssertionError(f"DECIMAL mismatch: {rows}")
+        return "DATE32 (pre-1970 + leap), TIMESTAMP(ms,UTC), DECIMAL128(12,2) exact"
+
+    record("v02_logical_types_date_ts_decimal", _v02_logical_types)
+
+    def _v02_nested_dremel() -> str:
+        item_type = pa.struct([("sku", pa.string()), ("qty", pa.int32())])
+        tbl = pa.table(
+            {
+                "id": pa.array([1, 2, 3, 4], type=pa.int64()),
+                "user": pa.array(
+                    [{"name": "Alice", "age": 30}, None, {"name": "Bob", "age": None}, {"name": "Chen", "age": 25}],
+                    type=pa.struct([("name", pa.string()), ("age", pa.int32())]),
+                ),
+                "tags": pa.array([["a", "b"], [], None, ["zstd"]], type=pa.list_(pa.string())),
+                "items": pa.array(
+                    [
+                        [{"sku": "S1", "qty": 2}, {"sku": "S2", "qty": 5}],
+                        [],
+                        None,
+                        [{"sku": "S3", "qty": 1}],
+                    ],
+                    type=pa.list_(item_type),
+                ),
+                "meta": pa.array(
+                    [[("k1", 10), ("k2", 20)], [], None, [("z", 99)]],
+                    type=pa.map_(pa.string(), pa.int64()),
+                ),
+            }
+        )
+        p = tmp / "a_v02_nested_dremel.parquet"
+        pq.write_table(tbl, p, compression="ZSTD", row_group_size=2)
+        res = moon_nested(p)
+        rows = res["rows"]
+        if len(rows) != 4:
+            raise AssertionError(f"expected 4 nested rows, got {len(rows)}")
+        if rows[0]["user"]["name"] != "Alice" or rows[1]["user"] is not None:
+            raise AssertionError(f"Struct mismatch: {rows}")
+        if rows[0]["tags"] != ["a", "b"] or rows[1]["tags"] != [] or rows[2]["tags"] is not None:
+            raise AssertionError(f"List empty vs null mismatch: {rows}")
+        if len(rows[0]["items"]) != 2 or rows[0]["items"][1]["sku"] != "S2" or rows[1]["items"] != []:
+            raise AssertionError(f"List<Struct> mismatch: {rows}")
+        if rows[0]["meta"] != {"k1": 10, "k2": 20} or rows[2]["meta"] is not None:
+            raise AssertionError(f"Map mismatch: {rows}")
+        return "Struct + List<String> + List<Struct> + Map<String,Int64> (ZSTD, 2 RGs) exact"
+
+    record("v02_nested_dremel_struct_list_map", _v02_nested_dremel)
+
+    def _v02_groupby_sort_analytics() -> str:
+        q = {
+            "group_by": {
+                "keys": ["region"],
+                "aggs": [
+                    {"op": "count", "alias": "cnt"},
+                    {"op": "avg", "col": "temp_c", "alias": "avg_temp"},
+                ],
+            },
+            "sort_by": [{"col": "avg_temp", "asc": False}],
+        }
+        res = moon_query(multi_rg_path, query=q)
+        rows = res["rows"]
+        if len(rows) != 5:
+            raise AssertionError(f"expected 5 region groups, got {len(rows)}")
+        if rows[0]["region"] != "us-west" or rows[-1]["region"] != "ap-east":
+            raise AssertionError(f"sort_by DESC order wrong: {rows}")
+        if rows[0]["cnt"] != 200:
+            raise AssertionError(f"expected cnt=200 per region, got {rows[0]}")
+        return "GroupBy + Sort DESC on 1,000-row multi-RG table exact"
+
+    record("v02_groupby_and_sort_analytics", _v02_groupby_sort_analytics)
+
     return results
 
 
@@ -853,8 +996,8 @@ def run_direction_b(tmp: Path) -> list[CaseResult]:
                 CaseResult("B (Moon->PyArrow)", name, False, str(exc), (time.perf_counter() - t0) * 1000)
             )
 
-    # 1. Full 36-case matrix: 3 codecs x 6 encodings x 2 page versions
-    codecs = ["uncompressed", "snappy", "gzip"]
+    # 1. Full 60-case matrix: 5 codecs (incl. LZ4_RAW & ZSTD) x 6 encodings x 2 page versions
+    codecs = ["uncompressed", "snappy", "gzip", "lz4_raw", "zstd"]
     encodings = [
         "auto",
         "plain",
@@ -884,8 +1027,23 @@ def run_direction_b(tmp: Path) -> list[CaseResult]:
 
                 record(cname, _run)
 
-    # 2. All 3 built-in MoonBit demo datasets
+    # 2. All 5 built-in MoonBit demo datasets (incl. v0.2 analytics & nested_orders)
     demo_expectations = {
+        "analytics": {
+            "num_rows": 600,
+            "num_row_groups": 4,
+            "columns": [
+                "event_id",
+                "customer_id",
+                "order_date",
+                "created_at",
+                "region",
+                "service",
+                "revenue_usd",
+                "latency_ms",
+                "trace_uuid",
+            ],
+        },
         "telemetry": {
             "num_rows": 180,
             "num_row_groups": 3,
@@ -927,6 +1085,101 @@ def run_direction_b(tmp: Path) -> list[CaseResult]:
             return f"{md.num_rows} rows, {md.num_row_groups} RGs, {md.num_columns} cols, stats+min/max valid"
 
         record(f"demo_{demo_name}", _demo)
+
+    def _demo_nested_orders() -> str:
+        p = tmp / "b_demo_nested_orders.parquet"
+        moon_demo("nested_orders", p)
+        tbl = pq.read_table(p)
+        if tbl.num_rows != 24:
+            raise AssertionError(f"expected 24 nested order rows, got {tbl.num_rows}")
+        if tbl.column_names != ["order_id", "customer", "tags", "items", "attrs"]:
+            raise AssertionError(f"unexpected columns: {tbl.column_names}")
+        rows = tbl.to_pylist()
+        if rows[0]["customer"]["name"] != "Lin Wei" or len(rows[0]["items"]) != 2:
+            raise AssertionError(f"unexpected row 0: {rows[0]}")
+        if rows[5]["customer"] is not None or rows[2]["tags"] != [] or rows[4]["tags"] is not None:
+            raise AssertionError(f"unexpected null/empty list semantics: {rows[2]}, {rows[4]}, {rows[5]}")
+        return "24 rows, Struct + List<String> + List<Struct> + Map (ZSTD) read cleanly by PyArrow"
+
+    record("demo_nested_orders", _demo_nested_orders)
+
+    # 2b. v0.2 Bloom Filter + Page Index + Logical Types (MoonParquet -> PyArrow)
+    def _v02_bloom_and_page_index() -> str:
+        p = tmp / "b_v02_bloom_page_idx.parquet"
+        moon_demo("analytics", p)
+        with pq.ParquetFile(p) as pf:
+            md = pf.metadata
+            # Verify PyArrow sees column_index_offset & offset_index_offset & reads exact table
+            for rg_i in range(md.num_row_groups):
+                rg = md.row_group(rg_i)
+                for col_i in range(md.num_columns):
+                    cm = rg.column(col_i)
+                    if cm.has_column_index is False or cm.has_offset_index is False:
+                        raise AssertionError(f"PyArrow missing page index at rg={rg_i} col={col_i}")
+            tbl = pf.read()
+        if tbl.num_rows != 600:
+            raise AssertionError(f"expected 600 rows, got {tbl.num_rows}")
+        # Verify MoonParquet prunes 3/4 RGs via Bloom Filter and skips pages via Page Index
+        # customer_id = 1000 + 67*60 + 2 = 5022 (only in RG 2, page 1)
+        res = moon_query(
+            p,
+            query={"columns": ["event_id", "customer_id", "region"], "predicate": {"col": "customer_id", "op": "eq", "value": 5022}},
+        )
+        st = res["stats"]
+        if st["row_groups_pruned_by_bloom"] != 3 or st["pages_skipped"] <= 0 or st["rows_returned"] != 1:
+            raise AssertionError(f"unexpected bloom/page-index stats: {st}")
+        return f"PyArrow verified PageIndex+ZSTD; Bloom pruned 3/4 RGs + skipped {st['pages_skipped']} pages"
+
+    record("v02_bloom_filter_and_page_index", _v02_bloom_and_page_index)
+
+    def _v02_logical_types_moon_to_pyarrow() -> str:
+        import datetime
+        from decimal import Decimal
+
+        spec = {
+            "schema": [
+                {"name": "d", "type": "date", "nullable": True},
+                {"name": "ts_ms", "type": "timestamp_millis", "nullable": True},
+                {"name": "dec", "type": "decimal", "precision": 12, "scale": 2, "nullable": True},
+                {"name": "uid", "type": "uuid", "nullable": True},
+            ],
+            "rows": [
+                {"d": "2025-01-01", "ts_ms": 1735689600000, "dec": 123456, "uid": "550e8400-e29b-41d4-a716-446655440000"},
+                {"d": "1969-12-31", "ts_ms": 0, "dec": -50, "uid": None},
+                {"d": None, "ts_ms": None, "dec": None, "uid": "01234567-89ab-cdef-0123-456789abcdef"},
+            ],
+            "codec": "zstd",
+            "row_group_size": 10,
+            "write_statistics": True,
+        }
+        p = tmp / "b_v02_logical_types.parquet"
+        moon_write(spec, p, tmp)
+        tbl = pq.read_table(p)
+        if not pa.types.is_date32(tbl.schema.field("d").type):
+            raise AssertionError(f"expected date32, got {tbl.schema.field('d').type}")
+        if not pa.types.is_timestamp(tbl.schema.field("ts_ms").type):
+            raise AssertionError(f"expected timestamp, got {tbl.schema.field('ts_ms').type}")
+        if not pa.types.is_decimal(tbl.schema.field("dec").type):
+            raise AssertionError(f"expected decimal, got {tbl.schema.field('dec').type}")
+        d_vals = tbl["d"].to_pylist()
+        ts_vals = tbl["ts_ms"].cast(pa.int64()).to_pylist()
+        dec_vals = tbl["dec"].to_pylist()
+        uid_vals = tbl["uid"].to_pylist()
+        if d_vals[0] != datetime.date(2025, 1, 1) or d_vals[1] != datetime.date(1969, 12, 31) or d_vals[2] is not None:
+            raise AssertionError(f"date mismatch: {d_vals}")
+        if ts_vals != [1735689600000, 0, None]:
+            raise AssertionError(f"timestamp mismatch: {ts_vals}")
+        if dec_vals[0] != Decimal("1234.56") or dec_vals[1] != Decimal("-0.50") or dec_vals[2] is not None:
+            raise AssertionError(f"decimal mismatch: {dec_vals}")
+        if (
+            uid_vals[1] is not None
+            or str(uid_vals[0]) != "550e8400-e29b-41d4-a716-446655440000"
+            or str(uid_vals[2]) != "01234567-89ab-cdef-0123-456789abcdef"
+        ):
+            raise AssertionError(f"uuid mismatch: {uid_vals}")
+        return "DATE32 + TIMESTAMP(ms,UTC) + DECIMAL(12,2) + UUID read as native Arrow types"
+
+    record("v02_logical_types_moon_to_pyarrow", _v02_logical_types_moon_to_pyarrow)
 
     # 3. Edge cases = 4 cases (total Direction B = 36 + 3 + 4 = 43 cases)
     def _edge_0_rows() -> str:

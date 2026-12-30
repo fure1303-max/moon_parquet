@@ -1,4 +1,4 @@
-# MoonParquet (`fure1303-max/moon_parquet`) v0.2.0
+# MoonParquet (`fure1303-max/moon_parquet`) v0.2.1
 
 [![CI](https://github.com/fure1303-max/moon_parquet/actions/workflows/ci.yml/badge.svg)](https://github.com/fure1303-max/moon_parquet/actions/workflows/ci.yml)
 [![mooncakes.io](https://img.shields.io/badge/mooncakes.io-fure1303--max%2Fmoon__parquet-F59E0B?style=flat-square)](https://mooncakes.io/docs/fure1303-max/moon_parquet)
@@ -24,7 +24,7 @@
 - **Streaming Row-Group I/O & Columnar Analytics (`stream.mbt`, `query_ops.mbt`)**: `ParquetFileReader` (footer parsed once, row-group iterator with stats/Bloom/PageIndex pruning), `ParquetStreamWriter` (incremental multi-row-group streaming), plus `Table::sort_by`, `Table::distinct`, `Table::inner_join`, `Table::left_join`, `Table::group_by`, `Table::limit`/`head`.
 - **MoonParquet Workbench v0.2 (`web/index.html`)**: 100% offline browser studio with 4 tabs — **Row-Group, Bloom & Page-Index Lab**, **Schema & Dremel Tree**, **Query & GroupBy Analytics (with SVG chart)**, and **Live 5-Codec Benchmark Lab**.
 
-![MoonParquet Workbench v0.2 — Live Split-Block Bloom Filter & Page-Index Pruning](docs/workbench-v2.png)
+![MoonParquet Workbench v0.2 — Live Split-Block Bloom Filter & Page-Index Pruning](https://raw.githubusercontent.com/fure1303-max/moon_parquet/main/docs/workbench-v2.png)
 
 ---
 
@@ -87,7 +87,7 @@ Verified end-to-end against **Apache Arrow / PyArrow 27.0.0** via [`scripts/veri
 | **Direction B: MoonParquet → PyArrow** | **71 / 71** | **60-case matrix** (**5 codecs** × 6 encodings × V1/V2 pages); **5 built-in demo datasets** (`analytics`, `nested_orders`, `telemetry`, `ecommerce`, `quant_ticks`); **Bloom Filter + Page Index** PyArrow metadata & read validation; **Logical Types (`DATE`, `TIMESTAMP`, `DECIMAL`, `UUID`)** read as native Arrow types; 4 edge cases | **PASS** |
 | **Total** | **107 / 107** | Full bidirectional golden interoperability across v0.1 + v0.2 | **100% PASS** |
 
-Plus **83/83** pure-MoonBit unit & integration tests passing on both `--target wasm` and `--target js` with `moon check --deny-warn` (0 warnings).
+Plus **84/84** pure-MoonBit unit, integration & README doc-tests passing across `--target wasm`, `--target wasm-gc`, `--target js`, and `--target native` (debug & release) with `moon check --deny-warn` (0 warnings).
 
 ---
 
@@ -127,20 +127,39 @@ Reproducible benchmark via `node scripts/bench.mjs` (Node.js v24.24.0, 10,000 ro
 moon add fure1303-max/moon_parquet
 ```
 
-### 1. MoonBit Library Example (Zstd + Bloom Filter + Page Index + Analytics)
+### 1. MoonBit Library Example (Verified by `moon test` via `README.mbt.md`)
 
-```moonbit
-fn example() -> Unit raise @pq.ParquetError {
-  let table = @pq.TableBuilder::new()
-    .add_int64("customer_id", [Some(1001L), Some(5022L), Some(9003L)], nullable=false)
-    .add_date("order_date", [Some(20089), Some(20120), Some(20150)], nullable=false)
-    .add_string("region", [Some("us-west"), Some("ap-east"), Some("eu-central")], nullable=false)
-    .add_decimal_int64("revenue_usd", [Some(12500L), Some(46275L), Some(31050L)], 12, 2, nullable=false)
+```mbt check
+///|
+test "quickstart: Zstd + Split-Block Bloom Filter + Page Index point lookup" {
+  let table = @moon_parquet.TableBuilder::new()
+    .add_int64(
+      "customer_id",
+      [Some(1001L), Some(5022L), Some(9003L)],
+      nullable=false,
+    )
+    .add_date(
+      "order_date",
+      [Some(20089), Some(20120), Some(20150)],
+      nullable=false,
+    )
+    .add_string(
+      "region",
+      [Some("us-west"), Some("ap-east"), Some("eu-central")],
+      nullable=false,
+    )
+    .add_decimal_int64(
+      "revenue_usd",
+      [Some(12500L), Some(46275L), Some(31050L)],
+      12,
+      2,
+      nullable=false,
+    )
     .build()
 
   // Write Zstd Parquet with Split-Block Bloom Filters & Page Index
-  let bytes = @pq.write_parquet(table, config={
-    ..@pq.WriterConfig::default(),
+  let bytes = @moon_parquet.write_parquet(table, config={
+    ..@moon_parquet.WriterConfig::default(),
     codec: @compression.Codec::Zstd,
     row_group_size: 150,
     write_statistics: true,
@@ -151,12 +170,18 @@ fn example() -> Unit raise @pq.ParquetError {
   })
 
   // Point lookup pruned via Split-Block Bloom Filter + Page Index
-  let res = @pq.read_parquet_with_options(bytes, {
+  let res = @moon_parquet.read_parquet_with_options(bytes, {
     columns: Some(["customer_id", "order_date", "region", "revenue_usd"]),
-    predicate: Some(@pq.Predicate::Eq("customer_id", @pq.Value::Int64(5022L))),
+    predicate: Some(
+      @moon_parquet.Predicate::Eq(
+        "customer_id",
+        @moon_parquet.Value::Int64(5022L),
+      ),
+    ),
     max_rows: None,
   })
-  println(res.table.pretty_table())
+  assert_eq(res.table.num_rows(), 1)
+  assert_eq(res.table.value_at(0, 2), @moon_parquet.Value::String("ap-east"))
 }
 ```
 
@@ -167,8 +192,9 @@ fn example() -> Unit raise @pq.ParquetError {
 moon check --deny-warn
 moon check --target js --deny-warn
 
-# Run all 83 unit & integration tests on Wasm and JS targets
+# Run all 84 unit, integration & README doc-tests on Wasm, Wasm-GC, and JS targets
 moon test --target wasm
+moon test --target wasm-gc
 moon test --target js
 
 # Run CLI v0.2 (full demo, inspect, query with --group-by/--sort, nested Dremel)
@@ -209,7 +235,7 @@ python -m http.server 8080
 
 ## 简体中文说明
 
-**MoonParquet (`fure1303-max/moon_parquet`) v0.2.0** 是一个**纯 MoonBit、零第三方依赖**的 Apache Parquet v2 列式存储与分析引擎，原生支持 **WebAssembly / JavaScript（浏览器与 Node.js）/ Native** 全平台运行。
+**MoonParquet (`fure1303-max/moon_parquet`) v0.2.1** 是一个**纯 MoonBit、零第三方依赖**的 Apache Parquet v2 列式存储与分析引擎，原生支持 **WebAssembly / JavaScript（浏览器与 Node.js）/ Native** 全平台运行。
 
 ### v0.2 核心能力
 

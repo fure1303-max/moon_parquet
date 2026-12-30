@@ -1,8 +1,8 @@
 name = "fure1303-max/moon_parquet"
 
-version = "0.2.0"
+version = "0.2.1"
 
-readme = "README.md"
+readme = "README.mbt.md"
 
 repository = "https://github.com/fure1303-max/moon_parquet"
 

@@ -28,7 +28,13 @@ fn build_demo_telemetry() -> @pq.Table raise @pq.ParquetError {
         1 => 48.0
         _ => 76.0
       }
-      temps.push(Some(base + (local_i / 20).to_double() * 8.0 + (local_i % 10).to_double() * 0.5))
+      temps.push(
+        Some(
+          base +
+          (local_i / 20).to_double() * 8.0 +
+          (local_i % 10).to_double() * 0.5,
+        ),
+      )
     }
     alerts.push(Some(rg == 2 && i % 3 == 0))
   }
@@ -67,7 +73,9 @@ fn codec_label(c : @compression.Codec) -> String {
 }
 
 ///|
-fn build_demo_nested(codec : @compression.Codec) -> Bytes raise @pq.ParquetError {
+fn build_demo_nested(
+  codec : @compression.Codec,
+) -> Bytes raise @pq.ParquetError {
   let schema = @pq.build_nested_schema([
     @pq.NestedField::Primitive(
       name="order_id",
@@ -190,11 +198,7 @@ fn print_inspect(bytes : Bytes) -> Unit raise @pq.ParquetError {
   for rg_i in 0..<meta.row_groups.length() {
     let rg = meta.row_groups[rg_i]
     println(
-      "  RG #" +
-      rg_i.to_string() +
-      " (" +
-      rg.num_rows.to_string() +
-      " rows):",
+      "  RG #" + rg_i.to_string() + " (" + rg.num_rows.to_string() + " rows):",
     )
     for col_i in 0..<rg.columns.length() {
       let cc = rg.columns[col_i]
@@ -211,7 +215,7 @@ fn print_inspect(bytes : Bytes) -> Unit raise @pq.ParquetError {
       let pi_info = match (cc.column_index_offset, cc.offset_index_offset) {
         (Some(_), Some(oi_off)) => {
           let oi = @format.decode_offset_index(bytes, offset=oi_off.to_int()) catch {
-            _ => { page_locations: [], unencoded_byte_array_data_bytes: None }
+            _ => { page_locations: [], unencoded_byte_array_data_bytes: None, }
           }
           "PageIdx(" + oi.page_locations.length().to_string() + " pages)"
         }
@@ -288,7 +292,9 @@ fn main {
 
   println("===================================================================")
   println(
-    "  MoonParquet v" + @pq.VERSION + " — Pure-MoonBit Apache Parquet v2 Engine",
+    "  MoonParquet v" +
+    @pq.VERSION +
+    " — Pure-MoonBit Apache Parquet v2 Engine",
   )
   println("===================================================================")
   try {
@@ -304,7 +310,11 @@ fn main {
       )
       println(schema.format_tree(meta))
       let rows = @pq.read_nested_parquet(nested_bytes)
-      println("Reassembled Dremel Nested JSON (" + rows.length().to_string() + " rows):")
+      println(
+        "Reassembled Dremel Nested JSON (" +
+        rows.length().to_string() +
+        " rows):",
+      )
       for r in rows {
         println("  " + r.to_json())
       }
@@ -334,7 +344,9 @@ fn main {
     if subcmd == "query" {
       println("\n[query] Codec=" + codec_label(codec))
       let res = @pq.read_parquet_with_options(parquet_bytes, {
-        columns: Some(["customer_id", "event_date", "device_id", "region", "temp_c"]),
+        columns: Some([
+          "customer_id", "event_date", "device_id", "region", "temp_c",
+        ]),
         predicate: Some(@pq.Predicate::Gte("temp_c", @pq.Value::Double(70.0))),
         max_rows: None,
       })
@@ -408,9 +420,7 @@ fn main {
     )
     let bf_res = @pq.read_parquet_with_options(parquet_bytes, {
       columns: Some(["customer_id", "event_date", "region", "temp_c"]),
-      predicate: Some(
-        @pq.Predicate::Eq("customer_id", @pq.Value::Int64(2752L)),
-      ),
+      predicate: Some(@pq.Predicate::Eq("customer_id", @pq.Value::Int64(2752L))),
       max_rows: None,
     })
     println(

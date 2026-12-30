@@ -1112,10 +1112,7 @@ fn eval_page_index_ranges(
     Between(c, lo, hi) =>
       eval_leaf_page_index_ranges(file_bytes, rg, schema, c, fn(desc) {
         match
-          (
-            value_to_physical_bytes(desc, lo),
-            value_to_physical_bytes(desc, hi),
-          ) {
+          (value_to_physical_bytes(desc, lo), value_to_physical_bytes(desc, hi)) {
           (Some(lb), Some(hb)) => Some(@format.PagePredicate::Between(lb, hb))
           _ => None
         }

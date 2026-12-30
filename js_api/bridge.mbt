@@ -196,8 +196,7 @@ fn stat_bytes_to_display(col : @format.ColumnDescriptor, raw : Bytes) -> String 
       } else {
         Some(@pq.Value::Binary(raw))
       }
-    @format.PhysicalType::FixedLenByteArray =>
-      Some(@pq.Value::FixedBinary(raw))
+    @format.PhysicalType::FixedLenByteArray => Some(@pq.Value::FixedBinary(raw))
     @format.PhysicalType::Int96 => None
   }
   match val_opt {
@@ -254,7 +253,8 @@ fn decode_page_index_json(
   ch : @format.ColumnChunk,
   desc_opt : @format.ColumnDescriptor?,
 ) -> Json {
-  let (ci_off, oi_off) = match (ch.column_index_offset, ch.offset_index_offset) {
+  let (ci_off, oi_off) = match
+    (ch.column_index_offset, ch.offset_index_offset) {
     (Some(c), Some(o)) if c >= 0L && o >= 0L => (c.to_int(), o.to_int())
     _ => return Json::null()
   }
@@ -283,7 +283,8 @@ fn decode_page_index_json(
       Json::null()
     } else {
       match desc_opt {
-        Some(d) => Json::string(stat_bytes_to_display(d, col_index.min_values[i]))
+        Some(d) =>
+          Json::string(stat_bytes_to_display(d, col_index.min_values[i]))
         None => Json::string(bytes_hex(col_index.min_values[i]))
       }
     }
@@ -291,7 +292,8 @@ fn decode_page_index_json(
       Json::null()
     } else {
       match desc_opt {
-        Some(d) => Json::string(stat_bytes_to_display(d, col_index.max_values[i]))
+        Some(d) =>
+          Json::string(stat_bytes_to_display(d, col_index.max_values[i]))
         None => Json::string(bytes_hex(col_index.max_values[i]))
       }
     }
@@ -647,7 +649,9 @@ fn json_to_value_for_col(
           // Support ISO date string filters on DATE columns
           if desc.logical_type is Some(@format.LogicalType::Date) ||
             desc.converted_type is Some(@format.ConvertedType::Date) {
-            let parsed_date = @pq.iso_to_days_since_epoch(s) catch { _ => -999999999 }
+            let parsed_date = @pq.iso_to_days_since_epoch(s) catch {
+              _ => -999999999
+            }
             if parsed_date != -999999999 {
               return @pq.Value::Int32(parsed_date)
             }
@@ -1201,9 +1205,7 @@ pub fn reencode_parquet_codec(bytes : Bytes, codec_name : String) -> Bytes {
 /// Used to measure pure decode throughput across codecs.
 #export_name("decode_parquet_row_count")
 pub fn decode_parquet_row_count(bytes : Bytes) -> Int32 {
-  try {
-    @pq.read_parquet(bytes).num_rows()
-  } catch {
+  @pq.read_parquet(bytes).num_rows() catch {
     _ => -1
   }
 }
@@ -1580,7 +1582,7 @@ fn build_demo_analytics_v2_bytes() -> Bytes {
     if i % 23 == 7 {
       revenue_cents.push(None)
     } else {
-      let base_rev = (rg + 1) * 12500 + (local_idx % 40) * 325
+      let base_rev = (rg + 1) * 12500 + local_idx % 40 * 325
       revenue_cents.push(Some(base_rev.to_int64()))
     }
     if i % 19 == 5 {
@@ -1592,7 +1594,13 @@ fn build_demo_analytics_v2_bytes() -> Bytes {
         2 => 88.0
         _ => 155.0
       }
-      latency_ms.push(Some(base_lat + (local_idx / 50).to_double() * 12.0 + (local_idx % 17).to_double() * 0.5))
+      latency_ms.push(
+        Some(
+          base_lat +
+          (local_idx / 50).to_double() * 12.0 +
+          (local_idx % 17).to_double() * 0.5,
+        ),
+      )
     }
     trace_uuid.push(Some(make_demo_uuid_bytes(i)))
   }
@@ -1728,8 +1736,7 @@ fn build_demo_nested_orders_bytes() -> Bytes {
     ),
   ])
   let names = [
-    "Lin Wei", "Elena Rostova", "Kenji Sato", "Aisha Khan", "Marcus Chen",
-    "Sofia Morales",
+    "Lin Wei", "Elena Rostova", "Kenji Sato", "Aisha Khan", "Marcus Chen", "Sofia Morales",
   ]
   let tiers = ["enterprise", "pro", "starter"]
   let skus = [
@@ -1835,14 +1842,12 @@ fn build_demo_nested_orders_bytes() -> Bytes {
       ]),
     )
   }
-  try {
-    @pq.write_nested_parquet(schema, rows, config={
-      ..@pq.WriterConfig::default(),
-      codec: @compression.Codec::Zstd,
-      row_group_size: 12,
-      write_statistics: true,
-    })
-  } catch {
+  @pq.write_nested_parquet(schema, rows, config={
+    ..@pq.WriterConfig::default(),
+    codec: @compression.Codec::Zstd,
+    row_group_size: 12,
+    write_statistics: true,
+  }) catch {
     _ => b""
   }
 }

@@ -22,7 +22,7 @@ fn build_batch(
     cust_ids.push(Some((1000 + i * 50 + rg_idx).to_int64()))
     dates.push(Some(base_date + rg_idx * 15 + i / 10))
     regions.push(Some(region_names[rg_idx % 4]))
-    amounts.push(Some(((rg_idx + 1) * 15000 + (i % 20) * 450).to_int64()))
+    amounts.push(Some(((rg_idx + 1) * 15000 + i % 20 * 450).to_int64()))
   }
   @pq.TableBuilder::new()
   .add_int64("event_id", ids, nullable=false)
@@ -36,7 +36,11 @@ fn build_batch(
 ///|
 fn main {
   println("===================================================================")
-  println("  MoonParquet v" + @pq.VERSION + " Showcase: Streaming + Bloom + PageIdx + Dremel")
+  println(
+    "  MoonParquet v" +
+    @pq.VERSION +
+    " Showcase: Streaming + Bloom + PageIdx + Dremel",
+  )
   println("===================================================================")
   try {
     // 1. Streaming write with LZ4_RAW
@@ -105,10 +109,10 @@ fn main {
     })
     // Query interleaved customer_id = 1000 + 35*50 + 2 = 2752 (exists ONLY in RG 2, page 1)
     let res = @pq.read_parquet_with_options(indexed_zstd, {
-      columns: Some(["event_id", "customer_id", "order_date", "region", "revenue_usd"]),
-      predicate: Some(
-        @pq.Predicate::Eq("customer_id", @pq.Value::Int64(2752L)),
-      ),
+      columns: Some([
+        "event_id", "customer_id", "order_date", "region", "revenue_usd",
+      ]),
+      predicate: Some(@pq.Predicate::Eq("customer_id", @pq.Value::Int64(2752L))),
       max_rows: None,
     })
     println(
@@ -220,11 +224,10 @@ fn main {
         ("meta", @pq.NestedValue::Null),
       ]),
     ]
-    let nested_bytes = @pq.write_nested_parquet(
-      nested_schema,
-      nested_rows,
-      config={ ..@pq.WriterConfig::default(), codec: @compression.Codec::Zstd },
-    )
+    let nested_bytes = @pq.write_nested_parquet(nested_schema, nested_rows, config={
+      ..@pq.WriterConfig::default(),
+      codec: @compression.Codec::Zstd,
+    })
     let decoded_nested = @pq.read_nested_parquet(nested_bytes)
     println(
       "[4] Dremel Nested Parquet (Zstd, " +

@@ -121,7 +121,10 @@ test "v0.2 integration: Split-Block Bloom Filter prunes overlapping Min/Max row 
     let r = @moon_parquet.read_parquet_with_options(bytes, {
       columns: Some(["cust_id"]),
       predicate: Some(
-        @moon_parquet.Predicate::Eq("cust_id", @moon_parquet.Value::Int64(target)),
+        @moon_parquet.Predicate::Eq(
+          "cust_id",
+          @moon_parquet.Value::Int64(target),
+        ),
       ),
       max_rows: None,
     })
@@ -215,7 +218,13 @@ test "v0.2 integration: LogicalType formatting in pretty_table, to_csv, and to_j
   let tbl = @moon_parquet.TableBuilder::new()
     .add_date("d", [Some(20089), None], nullable=true)
     .add_timestamp_millis("ts", [Some(1_735_689_600_000L), None], nullable=true)
-    .add_decimal_int64("amt", [Some(-12345L), Some(500L)], 10, 2, nullable=false)
+    .add_decimal_int64(
+      "amt",
+      [Some(-12345L), Some(500L)],
+      10,
+      2,
+      nullable=false,
+    )
     .add_uuid("uid", [Some(uuid_bytes), None], nullable=true)
     .build()
   let bytes = @moon_parquet.write_parquet(tbl, config={

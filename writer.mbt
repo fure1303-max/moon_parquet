@@ -42,7 +42,7 @@ pub fn WriterConfig::default() -> WriterConfig {
     bloom_filter_fpp: 0.01,
     write_page_index: false,
     data_page_max_rows: 0,
-    created_by: "fure1303-max/moon_parquet version 0.2.0",
+    created_by: "fure1303-max/moon_parquet version 0.2.1",
     key_value_metadata: [],
   }
 }
@@ -1062,8 +1062,7 @@ fn compare_physical_stat_bytes(
       } else {
         None
       }
-    @format.PhysicalType::ByteArray
-    | @format.PhysicalType::FixedLenByteArray =>
+    @format.PhysicalType::ByteArray | @format.PhysicalType::FixedLenByteArray =>
       Some(compare_bytes_unsigned(a, b))
     @format.PhysicalType::Int96 => None
   }
@@ -1212,7 +1211,9 @@ fn encode_chunk_multi_page(
           }
         }
         return {
-          dict_payload: Some((@encoding.encode_plain_int32(dict), dict.length())),
+          dict_payload: Some(
+            (@encoding.encode_plain_int32(dict), dict.length()),
+          ),
           page_payloads,
           data_encoding: @encoding.Encoding::RleDictionary,
         }
@@ -1256,7 +1257,9 @@ fn encode_chunk_multi_page(
           }
         }
         return {
-          dict_payload: Some((@encoding.encode_plain_int64(dict), dict.length())),
+          dict_payload: Some(
+            (@encoding.encode_plain_int64(dict), dict.length()),
+          ),
           page_payloads,
           data_encoding: @encoding.Encoding::RleDictionary,
         }
@@ -1303,7 +1306,9 @@ fn encode_chunk_multi_page(
           }
         }
         return {
-          dict_payload: Some((@encoding.encode_plain_float(dict), dict.length())),
+          dict_payload: Some(
+            (@encoding.encode_plain_float(dict), dict.length()),
+          ),
           page_payloads,
           data_encoding: @encoding.Encoding::RleDictionary,
         }
@@ -1517,11 +1522,7 @@ fn encode_chunk_multi_page(
   let mut enc = @encoding.Encoding::Plain
   let mut p = rg_start
   while p < rg_end {
-    let pe = if p + page_max_rows < rg_end {
-      p + page_max_rows
-    } else {
-      rg_end
-    }
+    let pe = if p + page_max_rows < rg_end { p + page_max_rows } else { rg_end }
     let single = encode_chunk_values(data, p, pe, non_dict_req)
     if single.data_payload.length() > 0 {
       enc = single.data_encoding
@@ -1529,7 +1530,7 @@ fn encode_chunk_multi_page(
     page_payloads.push(single.data_payload)
     p = pe
   }
-  { dict_payload: None, page_payloads, data_encoding: enc }
+  { dict_payload: None, page_payloads, data_encoding: enc, }
 }
 
 ///|
@@ -1872,7 +1873,7 @@ pub fn write_parquet(
           bloom_filter_offset: Some(bf_offset),
           bloom_filter_length: Some(bf_bytes.length()),
         }
-        row_groups[rg_i].columns[col_i] = { ..cc, meta_data: Some(updated_md) }
+        row_groups[rg_i].columns[col_i] = { ..cc, meta_data: Some(updated_md), }
       }
       None => ()
     }

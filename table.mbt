@@ -554,7 +554,9 @@ fn column_value_to_json(col : Column, v : Value) -> Json {
     return Json::null()
   }
   if col_has_formatted_logical_type(col) {
-    return Json::string(format_logical_value(v, col.logical_type, col.converted_type))
+    return Json::string(
+      format_logical_value(v, col.logical_type, col.converted_type),
+    )
   }
   match col.logical_type {
     Some(@format.LogicalType::Integer(bit_width~, is_signed=false)) =>

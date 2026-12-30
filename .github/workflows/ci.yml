@@ -39,23 +39,41 @@ jobs:
       - name: Print MoonBit toolchain versions
         run: moon version --all
 
-      - name: Typecheck with --deny-warn (wasm & js)
+      - name: Typecheck with --deny-warn (wasm, wasm-gc, js)
         run: |
           moon check --deny-warn
+          moon check --target wasm-gc --deny-warn
           moon check --target js --deny-warn
 
-      - name: Run Wasm tests
-        run: moon test --target wasm
-
-      - name: Run JS tests
-        run: moon test --target js
-
-      - name: Run Native tests (Ubuntu)
+      - name: Verify code formatting & README sync (Ubuntu)
         if: runner.os == 'Linux'
-        run: moon test --target native
+        run: |
+          moon fmt
+          git diff --exit-code
+          diff -u README.mbt.md README.md
 
-      - name: Run CLI demo (JS target)
-        run: moon run cmd/main --target js
+      - name: Run Wasm & Wasm-GC tests (debug + release)
+        run: |
+          moon test --target wasm
+          moon test --target wasm-gc
+          moon test --target wasm --release
+
+      - name: Run JS tests (debug + release)
+        run: |
+          moon test --target js
+          moon test --target js --release
+
+      - name: Run Native tests (Ubuntu, debug + release)
+        if: runner.os == 'Linux'
+        run: |
+          moon test --target native
+          moon test --target native --release
+
+      - name: Run CLI & runnable examples (JS target)
+        run: |
+          moon run cmd/main --target js
+          moon run examples/v02_showcase --target js
+          moon run examples/analytics_pipeline --target js
 
   pyarrow-interop:
     name: PyArrow Interop & Benchmarks (Ubuntu)
@@ -87,7 +105,7 @@ jobs:
       - name: Build MoonParquet JS release bundle
         run: moon build --target js --release
 
-      - name: Run bidirectional PyArrow golden interop suite (71 cases)
+      - name: Run bidirectional PyArrow golden interop suite (107 cases)
         run: python scripts/verify_pyarrow_interop.py
 
       - name: Run reproducible benchmark suite

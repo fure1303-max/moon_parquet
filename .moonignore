@@ -1,0 +1,15 @@
+.DS_Store
+_build/
+target/
+target
+.mooncakes/
+.moonagent/
+__pycache__/
+*.pyc
+
+# Exclude offline web studio, interop/bench scripts, screenshots, and duplicate README from mooncakes.io archive
+web/
+scripts/
+docs/
+AGENTS.md
+README.md

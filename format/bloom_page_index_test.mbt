@@ -805,9 +805,9 @@ test "corrupt Thrift list lengths in ColumnIndex and OffsetIndex fail cleanly wi
   // Claims 268,435,456 elements in a 7-byte payload across every list field
   let corrupt_ci_payloads : Array[Bytes] = [
     b"\x19\xF1\x80\x80\x80\x80\x01", // field 1: null_pages
-    b"\x29\xF8\x80\x80\x80\x80\x01", // field 2: min_values
-    b"\x39\xF8\x80\x80\x80\x80\x01", // field 3: max_values
-    b"\x59\xF6\x80\x80\x80\x80\x01", // field 5: null_counts
+     b"\x29\xF8\x80\x80\x80\x80\x01", // field 2: min_values
+     b"\x39\xF8\x80\x80\x80\x80\x01", // field 3: max_values
+     b"\x59\xF6\x80\x80\x80\x80\x01", // field 5: null_counts
   ]
   for payload in corrupt_ci_payloads {
     let rejected = try {
@@ -822,7 +822,7 @@ test "corrupt Thrift list lengths in ColumnIndex and OffsetIndex fail cleanly wi
 
   let corrupt_oi_payloads : Array[Bytes] = [
     b"\x19\xFC\x80\x80\x80\x80\x01", // field 1: page_locations
-    b"\x29\xF6\x80\x80\x80\x80\x01", // field 2: unencoded_byte_array_data_bytes
+     b"\x29\xF6\x80\x80\x80\x80\x01", // field 2: unencoded_byte_array_data_bytes
   ]
   for payload in corrupt_oi_payloads {
     let rejected = try {

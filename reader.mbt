@@ -1429,8 +1429,20 @@ fn read_column_chunk_for_ranges(
           )
           let p_actual = page_buf.length()
           for ov in overlaps {
-            let s = if ov.0 < 0 { 0 } else if ov.0 > p_actual { p_actual } else { ov.0 }
-            let e = if ov.1 < s { s } else if ov.1 > p_actual { p_actual } else { ov.1 }
+            let s = if ov.0 < 0 {
+              0
+            } else if ov.0 > p_actual {
+              p_actual
+            } else {
+              ov.0
+            }
+            let e = if ov.1 < s {
+              s
+            } else if ov.1 > p_actual {
+              p_actual
+            } else {
+              ov.1
+            }
             append_column_slice(dest, page_buf, s, e)
           }
         }
